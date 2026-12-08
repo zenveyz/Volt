@@ -65,12 +65,113 @@
 
   /* ---------- Screens ---------- */
   var VIEWS = ["map", "charging", "wallet", "profile"];
+  var currentView = null;
   function showView(name) {
     VIEWS.forEach(function (v) { $("view-" + v).classList.toggle("hidden", v !== name); });
     document.querySelectorAll(".tabbar [data-tab]").forEach(function (a) {
       if (a.dataset.tab === name) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
+    currentView = name;
+    moveBubble(name);
     if (name === "map" && map) setTimeout(function () { map.invalidateSize(); }, 60);
+  }
+
+  /* ---------- Glass tab bar: bubble + lens ---------- */
+  var bubble = $("tab-bubble");
+  var tabbar = document.querySelector(".tabbar");
+  var tabs = Array.prototype.slice.call(document.querySelectorAll(".tabbar [data-tab]"));
+  var lensTimer = null, lastTab = null, drag = null, skipClick = false;
+  var LENS_GROW = 10;                                   // the lens is this much wider on each side
+
+  function placeBubble(x, w) {
+    bubble.style.width = w + "px";
+    bubble.style.transform = "translateX(" + x + "px)";
+  }
+  function markUnderLens(link) {
+    tabs.forEach(function (t) { t.classList.toggle("under-lens", t === link); });
+  }
+  function settle() {                                   // lens → calm pill on the active tab
+    bubble.classList.remove("lens", "dragging");
+    markUnderLens(null);
+    var link = document.querySelector('.tabbar [data-tab="' + currentView + '"]');
+    if (link) placeBubble(link.offsetLeft, link.offsetWidth);
+  }
+  // Moves the bubble to a tab. When it travels to a new tab it turns into a lens on the way, like iOS.
+  function moveBubble(name) {
+    var link = document.querySelector('.tabbar [data-tab="' + name + '"]');
+    if (!bubble) return;
+    if (!link) { bubble.classList.add("off"); return; }
+    bubble.classList.remove("off");
+    var first = bubble.classList.contains("instant");
+    var travel = !first && lastTab && lastTab !== name && !drag;
+    lastTab = name;
+    clearTimeout(lensTimer);
+    if (travel) {
+      bubble.classList.add("lens");
+      markUnderLens(link);
+      placeBubble(link.offsetLeft - LENS_GROW, link.offsetWidth + LENS_GROW * 2);
+      lensTimer = setTimeout(settle, 450);
+    } else if (!drag) {
+      placeBubble(link.offsetLeft, link.offsetWidth);
+    }
+    if (first) {                                        // first placement: no slide, then turn animation on
+      requestAnimationFrame(function () { requestAnimationFrame(function () { bubble.classList.remove("instant"); }); });
+    }
+  }
+  window.addEventListener("resize", function () { if (currentView) moveBubble(currentView); });
+
+  function nearestTab(clientX) {
+    var best = null, bestD = Infinity;
+    tabs.forEach(function (t) {
+      var r = t.getBoundingClientRect(), d = Math.abs(clientX - (r.left + r.width / 2));
+      if (d < bestD) { bestD = d; best = t; }
+    });
+    return best;
+  }
+  function followFinger(clientX) {                      // the lens sits under the finger
+    var bar = tabbar.getBoundingClientRect();
+    var w = tabs[0].offsetWidth + LENS_GROW * 2;
+    var x = clientX - bar.left - tabbar.clientLeft - w / 2;
+    placeBubble(Math.max(-LENS_GROW, Math.min(tabbar.clientWidth - w + LENS_GROW, x)), w);
+    markUnderLens(nearestTab(clientX));
+  }
+  if (bubble && tabbar) {
+    tabbar.addEventListener("pointerdown", function (e) {
+      if (e.button > 0 || !e.target.closest("[data-tab]")) return;   // the center scan button keeps working normally
+      clearTimeout(lensTimer);
+      drag = { id: e.pointerId, startX: e.clientX, moved: false };
+      bubble.classList.add("lens", "dragging");
+      followFinger(e.clientX);
+    });
+    tabbar.addEventListener("pointermove", function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (!drag.moved && Math.abs(e.clientX - drag.startX) > 6) {
+        drag.moved = true;
+        try { tabbar.setPointerCapture(e.pointerId); } catch (err) { /* not supported: still works */ }
+      }
+      if (drag.moved) followFinger(e.clientX);
+    });
+    var endDrag = function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var moved = drag.moved;
+      drag = null;
+      bubble.classList.remove("dragging");
+      if (moved && e.type === "pointerup") {
+        var link = nearestTab(e.clientX);
+        skipClick = true;                                // the click after a slide must not open another tab
+        setTimeout(function () { skipClick = false; }, 400);
+        if (link && link.getAttribute("href") !== location.hash) {
+          lastTab = link.dataset.tab;                    // already there: settle instead of travelling again
+          location.hash = link.getAttribute("href");
+        }
+      }
+      lensTimer = setTimeout(settle, moved ? 380 : 200);
+    };
+    tabbar.addEventListener("pointerup", endDrag);
+    tabbar.addEventListener("pointercancel", endDrag);
+    tabbar.addEventListener("click", function (e) {
+      if (skipClick && e.target.closest("[data-tab]")) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
   }
   function closeSheets() {
     $("station-overlay").classList.add("hidden");
