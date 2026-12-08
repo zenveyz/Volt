@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F5F5F7">
+  <title>For station owners</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230A0A0A'/%3E%3Cpath d='M17.5 5 8 18.5h7l-1.5 8.5L23 13.5h-7z' fill='%233DD68C'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=6">
+</head>
+<body>
+  <div data-header="site" data-active="partner"></div>
+
+  <main class="container mid cols" style="gap:40px;padding-top:48px">
+    <section class="stack lg" style="flex:1 1 380px;min-width:0">
+      <span class="badge rise">For station owners</span>
+      <h1 class="title lg rise d1">Put your chargers on the map.</h1>
+      <p class="lead rise d2">Reach EV drivers across Tashkent. We handle discovery, live status, reservations and payments.</p>
+      <div class="stack rise d3" style="gap:14px">
+        <div class="row" style="align-items:flex-start;gap:14px">
+          <span class="tile" style="background:#fff"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1D1D1F" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></span>
+          <span class="stack" style="gap:3px"><strong>Drivers find you</strong><span class="t-sub" style="font-size:14px;line-height:1.5">Your station appears to every driver whose car fits your connectors.</span></span>
+        </div>
+        <div class="row" style="align-items:flex-start;gap:14px">
+          <span class="tile" style="background:#fff"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1D1D1F" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18"/></svg></span>
+          <span class="stack" style="gap:3px"><strong>Payments built in</strong><span class="t-sub" style="font-size:14px;line-height:1.5">Drivers pay with Payme, Click, Uzum, Humo or Uzcard.</span></span>
+        </div>
+        <div class="row" style="align-items:flex-start;gap:14px">
+          <span class="tile" style="background:#fff"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1D1D1F" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
+          <span class="stack" style="gap:3px"><strong>Reports and alerts</strong><span class="t-sub" style="font-size:14px;line-height:1.5">See sessions and earnings, and hear first when a driver reports a problem.</span></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card stack rise d2" aria-label="Partner request" style="flex:1 1 460px;min-width:0">
+      <form class="stack" id="form" novalidate>
+        <h2 class="h2" style="font-size:24px">Tell us about your site</h2>
+        <div class="fields">
+          <label class="field"><span>Company</span><input name="company" type="text" placeholder="Company name" required autocomplete="organization"></label>
+          <label class="field"><span>Your name</span><input name="name" type="text" placeholder="Full name" required autocomplete="name"></label>
+        </div>
+        <div class="fields">
+          <label class="field"><span>Phone</span><input name="phone" type="tel" placeholder="+998" required autocomplete="tel"></label>
+          <label class="field"><span>District</span>
+            <select name="district">
+              <option>Shaykhontohur</option><option>Yunusobod</option><option>Mirzo Ulug'bek</option><option>Chilonzor</option>
+              <option>Yakkasaroy</option><option>Sergeli</option><option>Other</option>
+            </select>
+          </label>
+        </div>
+        <div class="stack sm">
+          <span class="eyebrow">How many chargers?</span>
+          <div class="grid-3" role="radiogroup" aria-label="Number of chargers" id="sizes">
+            <button type="button" class="choice" role="radio" aria-checked="true" data-size="1–5">1–5</button>
+            <button type="button" class="choice" role="radio" aria-checked="false" data-size="6–20">6–20</button>
+            <button type="button" class="choice" role="radio" aria-checked="false" data-size="20+">20+</button>
+          </div>
+        </div>
+        <div class="stack sm">
+          <span class="eyebrow">Charger types</span>
+          <div class="row wrap" style="gap:8px" id="types">
+            <button type="button" class="chip" aria-pressed="true">DC fast</button>
+            <button type="button" class="chip" aria-pressed="false">AC</button>
+            <button type="button" class="chip" aria-pressed="true">GB/T</button>
+            <button type="button" class="chip" aria-pressed="false">CCS2</button>
+          </div>
+        </div>
+        <label class="field"><span>Anything else?</span><textarea name="message" rows="3" placeholder="Opening hours, parking, questions…"></textarea></label>
+        <button class="btn btn-dark lg block" type="submit" id="send">Send request</button>
+        <span class="t-sub" style="font-size:12px">Example form: nothing is sent yet. Connect it to your backend or a Telegram bot.</span>
+      </form>
+
+      <div class="center-card hidden" id="sent" style="padding:32px 8px">
+        <span class="success pop"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="check" d="m6 12.5 4 4 8-9"/></svg></span>
+        <h2 class="title" style="font-size:28px">Request sent</h2>
+        <p class="lead" style="font-size:16px" id="sent-text">Thanks! Our partnerships team will get in touch.</p>
+        <div class="row wrap" style="justify-content:center">
+          <a class="btn btn-dark" href="index.html">Back to home</a>
+          <a class="btn btn-soft" href="map.html">Open the map</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/data.js?v=6"></script>
+  <script src="js/app.js?v=6"></script>
+  <script src="js/pages/partner.js?v=6"></script>
+</body>
+</html>

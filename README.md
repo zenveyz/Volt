@@ -1,0 +1,118 @@
+# Volt — EV charging in Tashkent (web)
+
+A website for an EV charging app in Tashkent: plain HTML, CSS and JavaScript, plus a small
+Node server with a station database. No build step, nothing to install except Node.js (v22.13 or newer).
+
+## Online demo (GitHub Pages)
+
+| Version | Address |
+|---|---|
+| Full website | https://zenveyz.github.io/Volt/ |
+| Mobile website | https://zenveyz.github.io/Volt/mobile/ |
+
+GitHub Pages only serves files, it can't run `server.js`. So in the online demo driver reports
+are saved on each phone only. Run `node server.js` (below) to try shared reports.
+
+## How to run it
+
+Open a terminal in this folder and run
+
+```
+node server.js
+```
+
+| Open | Address |
+|---|---|
+| Full website | http://localhost:3000 |
+| Mobile website | http://localhost:3000/mobile/ |
+| On your phone (same Wi-Fi) | the `http://192.168…:3000/mobile/` address the server prints |
+
+Stop the server with `Ctrl + C`. `npm start` does the same as `node server.js`.
+Another port in PowerShell: `$env:PORT=3001; node server.js`.
+The first time a phone connects, Windows may ask to allow Node through the firewall: allow it for private networks.
+
+Without the server you can still double-click `index.html`, but then driver reports are saved only in that browser.
+
+## Database
+
+- File: `data/volt.db` (SQLite, built into Node). It is created on the first start.
+- Tables: `stations`, `connectors` and `reports` (driver checks: station, ok / busy / broken, an anonymous browser id, time).
+- No names, phone numbers or IP addresses are stored.
+- `data/` is never served to the browser.
+
+**To add or change stations:** edit `data/stations.json`, then run
+
+```
+npm run seed
+```
+
+(or `node server.js --seed`) and restart the server. Driver reports for stations that still exist are kept.
+Connector `type`: `gbt`, `ccs2`, `type2`, `chademo`. Connector `state`: `free`, `busy`, `off`.
+
+**To start over with an empty report history:** stop the server and delete `data/volt.db` (and `volt.db-wal`, `volt.db-shm` if they exist).
+
+## API
+
+| Request | What it does |
+|---|---|
+| `GET /api/health` | Server is up, number of stations |
+| `GET /api/stations` | All stations with connectors and the latest driver check |
+| `GET /api/stations/city` | One station |
+| `POST /api/stations/city/reports` | Body `{"status": "ok" / "busy" / "broken", "client": "<browser id>"}` |
+
+Limits: one report per station per browser every 5 minutes, at most 30 reports per hour from one network.
+Every page also gets live stations through `/js/data.js`, which the server builds from the database
+(the `js/data.js` file on disk is only used when a page is opened without the server).
+
+## Two versions of the site
+
+| | Files | Made for |
+|---|---|---|
+| Full website | `index.html`, `map.html` … + `css/style.css`, `js/pages/*.js` | computers and tablets |
+| Mobile website | `mobile/index.html`, `mobile/mobile.css`, `mobile/mobile.js` | phones: full-screen map, bottom sheet, tab bar |
+
+Both use the same shared code (`js/app.js`) and the same server. On a phone, the full website
+shows a bar that offers the mobile version. Some mobile buttons (Navigate, Reserve, Top up, Receipts, Add a car, Help)
+still open the full-website pages, which also work on phones.
+
+## Pages of the full website
+
+| File | What it is |
+|---|---|
+| `index.html` | Landing page |
+| `map.html` | Real map of Tashkent, station list, filters, search, station details, driver reports |
+| `charging.html` | Live charging session (counts up to 80%) |
+| `account.html` | Wallet, activity, car, settings |
+| `reserve.html` | Hold a connector for 15 min, or join the queue |
+| `route.html` | Route preview + "Open in Yandex Maps / Google Maps" |
+| `topup.html` | Top up the wallet (demo, no real money) |
+| `receipt.html` | Receipt after a session, "Save as PDF", rating |
+| `add-car.html` | Pick your car and connectors (the map filters by this) |
+| `help.html` | Searchable FAQ + notification settings |
+| `telegram.html` | Telegram Mini App page with an animated chat preview |
+| `partner.html` | Form for charging-station owners |
+
+## Things to change first
+
+All in **`js/app.js`**, at the top:
+
+- `brand` sets the product name on every page. It is currently **"Volt"**. Check that the name is free to register as a trademark in Uzbekistan before you launch.
+- `pricePerKwh` is your price in so'm. Until you set it, pages show `[price]` and `[cost]`.
+- `telegramBot` is your bot's username. Until you set it, the Telegram button only shows a message.
+- `mapTiles` is the map style. Fine for a prototype; for launch, get your own key from a map provider.
+
+## What is demo / example
+
+- **Stations** in `data/stations.json` are invented examples at rough district centres. Replace them with real stations you have checked.
+- **Connector states** (free / busy / off) come from `stations.json` until charger networks are connected. Driver reports show next to them.
+- **Wallet, activity, car, favorites, settings and the charging session** are saved only in each user's own browser.
+- **Payments, Telegram messages and the partner form** don't send anything.
+
+## Next steps toward a real product
+
+1. Collect real stations in Tashkent (location, connectors, photos) into `data/stations.json`.
+2. Put the server online (a small VPS with HTTPS) so real drivers can use it and see each other's reports.
+3. Accounts with Telegram login, so wallets and cars follow the user between devices.
+4. Live charger status from partner networks (OCPP or their APIs).
+5. Real payments through Payme / Click / Uzum, handled on the server.
+6. Uzbek and Russian translations, then a Telegram Mini App and phone apps built on the mobile version.

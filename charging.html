@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F5F5F7">
+  <title>Charging session</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230A0A0A'/%3E%3Cpath d='M17.5 5 8 18.5h7l-1.5 8.5L23 13.5h-7z' fill='%233DD68C'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=6">
+</head>
+<body>
+  <div data-header="app" data-active="charging"></div>
+
+  <main class="container mid stack lg">
+    <div class="row wrap between rise" style="align-items:flex-end">
+      <div class="stack" style="gap:6px">
+        <a class="back" id="back" href="map.html">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>
+          <span id="station-name">Station</span>
+        </a>
+        <h1 class="title">Charging session</h1>
+      </div>
+      <span class="badge"><span class="dot blink"></span><span id="live">Live</span></span>
+    </div>
+
+    <div class="cols stretch">
+      <section class="card rise d1" aria-label="Battery" style="flex:1 1 420px;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:36px 24px">
+        <div class="ring-wrap">
+          <div class="halo glow"></div>
+          <svg viewBox="0 0 280 280" role="img" aria-labelledby="pct-label">
+            <title id="pct-label">Battery level</title>
+            <circle cx="140" cy="140" r="122" fill="none" stroke="#EEEEF0" stroke-width="16"/>
+            <circle id="ring" class="ring-progress" cx="140" cy="140" r="122" fill="none" stroke="#15A05A" stroke-width="16" stroke-linecap="round" stroke-dasharray="0 767" transform="rotate(-90 140 140)"/>
+          </svg>
+          <div class="center">
+            <div class="pct"><span id="pct">0</span>%</div>
+            <div id="sub" style="font-size:15px;font-weight:500;color:var(--muted)">Starting…</div>
+          </div>
+        </div>
+        <div class="tag" id="car-conn" style="font-size:14px;padding:8px 16px;color:var(--muted)">Your car</div>
+      </section>
+
+      <div class="stack" style="flex:1 1 420px;min-width:0">
+        <div class="grid-2 rise d2">
+          <div class="stat"><span class="label">Energy</span><span class="value"><span id="energy">0.0</span> <span class="unit">kWh</span></span></div>
+          <div class="stat"><span class="label">Power</span><span class="value"><span id="power">0</span> <span class="unit">kW</span></span></div>
+          <div class="stat"><span class="label">Duration</span><span class="value" id="duration">0:00</span></div>
+          <div class="stat"><span class="label">Cost so far</span><span class="value"><span id="cost">[cost]</span> <span class="unit">so'm</span></span></div>
+        </div>
+
+        <div class="card sm rise d3" style="padding:4px 18px">
+          <div class="kv"><span>Started</span><span id="started">—</span></div>
+          <div class="kv"><span>Connector</span><span id="connector">—</span></div>
+          <div class="kv"><span>Price</span><span><span id="price">[price]</span> so'm / kWh</span></div>
+          <div class="kv"><span>Payment</span><a class="green" style="font-weight:600" href="topup.html">Wallet · Top up</a></div>
+        </div>
+
+        <label class="toggle-row white rise d3">
+          <span style="flex:1;display:flex;flex-direction:column;gap:2px">
+            <span class="t-title">Notify me at 80%</span>
+            <span class="t-sub" id="notify-sub">Telegram message</span>
+          </span>
+          <input class="switch" type="checkbox" role="switch" id="notify">
+        </label>
+
+        <button class="btn btn-danger lg block rise d4" type="button" id="end">End session</button>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/data.js?v=6"></script>
+  <script src="js/app.js?v=6"></script>
+  <script src="js/pages/charging.js?v=6"></script>
+</body>
+</html>

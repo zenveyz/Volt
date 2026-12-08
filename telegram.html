@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F5F5F7">
+  <title>Telegram</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230A0A0A'/%3E%3Cpath d='M17.5 5 8 18.5h7l-1.5 8.5L23 13.5h-7z' fill='%233DD68C'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=6">
+</head>
+<body>
+  <div data-header="app" data-active=""></div>
+
+  <main class="container mid cols" style="align-items:center;gap:40px;padding-top:40px">
+    <section class="stack lg" style="flex:1 1 420px;min-width:0">
+      <span class="badge blue rise">Telegram Mini App</span>
+      <h1 class="title lg rise d1"><span data-brand></span>, right inside Telegram.</h1>
+      <p class="lead rise d2">Find chargers, start sessions and get alerts in the chat you already use. No download, no new password.</p>
+      <ol class="stack rise d3" style="list-style:none;margin:0;padding:0;gap:12px">
+        <li class="row"><span class="tile round dark" style="width:32px;height:32px;color:#fff;font-size:14px;font-weight:700">1</span><span>Scan the code or open <strong id="bot-name">[@your_bot]</strong></span></li>
+        <li class="row"><span class="tile round dark" style="width:32px;height:32px;color:#fff;font-size:14px;font-weight:700">2</span><span>Tap Start and share your phone number</span></li>
+        <li class="row"><span class="tile round" style="width:32px;height:32px;background:var(--green);color:#fff;font-size:14px;font-weight:700">3</span><span>Your wallet and car sync automatically</span></li>
+      </ol>
+      <div class="card sm row wrap rise d4" style="gap:18px">
+        <div class="qr" id="qr" role="img" aria-label="QR code placeholder"></div>
+        <div class="stack sm" style="flex:1 1 180px">
+          <span class="t-sub">[QR code for your real bot goes here]</span>
+          <a class="btn btn-dark" id="open-tg" href="#" target="_blank" rel="noopener" style="align-self:flex-start">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m21 4-18 7 6 2 2 6 3-4 5 4 2-15z"/></svg>
+            Open Telegram
+          </a>
+        </div>
+      </div>
+      <a class="back rise d5" href="map.html">Or keep using the web app →</a>
+    </section>
+
+    <section class="rise d2" aria-label="Chat preview" style="flex:1 1 380px;min-width:0;display:flex;justify-content:center">
+      <div class="chat float">
+        <div class="row" style="padding:16px 18px;border-bottom:1px solid var(--line)">
+          <span class="tile round dark">
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" fill="#3DD68C"/></svg>
+          </span>
+          <span class="stack" style="gap:1px"><strong data-brand></strong><span class="t-sub" style="font-size:12px">bot</span></span>
+        </div>
+        <div class="chat-body" id="chat" aria-live="off"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/data.js?v=6"></script>
+  <script src="js/app.js?v=6"></script>
+  <script src="js/pages/telegram.js?v=6"></script>
+</body>
+</html>

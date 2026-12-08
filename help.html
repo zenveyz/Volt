@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F5F5F7">
+  <title>Help and settings</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230A0A0A'/%3E%3Cpath d='M17.5 5 8 18.5h7l-1.5 8.5L23 13.5h-7z' fill='%233DD68C'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=6">
+</head>
+<body>
+  <div data-header="app" data-active="account"></div>
+
+  <main class="container narrow stack">
+    <a class="back" href="account.html">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>
+      Account
+    </a>
+    <div class="row wrap between rise">
+      <h1 class="title">Help &amp; settings</h1>
+      <div class="seg lg" role="tablist" aria-label="Sections">
+        <button type="button" role="tab" id="tab-help" aria-controls="panel-help" aria-selected="true">Help</button>
+        <button type="button" role="tab" id="tab-notify" aria-controls="panel-notify" aria-selected="false">Notifications</button>
+      </div>
+    </div>
+
+    <div class="stack" id="panel-help" role="tabpanel" aria-labelledby="tab-help">
+      <label class="search white rise d1">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6E6E73" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="faq-search" type="search" placeholder="Search help" aria-label="Search help" autocomplete="off">
+      </label>
+      <section class="card flush list rise d2" id="faqs" aria-label="Questions"></section>
+      <section class="card dark row wrap rise d3" aria-label="Contact" style="gap:16px;padding:26px">
+        <span class="stack" style="flex:1 1 280px;gap:6px">
+          <span style="font-size:20px;font-weight:700;letter-spacing:-.02em">Still need help?</span>
+          <span style="font-size:15px;line-height:1.5;color:#B4B4BB">Chat with our team on Telegram in Uzbek, Russian or English.</span>
+        </span>
+        <a class="btn btn-white" href="telegram.html">Chat on Telegram</a>
+        <a class="btn" href="map.html" style="background:#1F1F22;color:#fff">Report a broken charger</a>
+      </section>
+    </div>
+
+    <div class="stack hidden" id="panel-notify" role="tabpanel" aria-labelledby="tab-notify">
+      <section class="card flush list rise d1" id="alerts" aria-label="Notification settings" style="padding:6px 20px"></section>
+      <div class="card sm row rise d2" style="padding:16px 20px">
+        <span class="stack" style="flex:1;gap:2px"><span class="t-title">Send alerts to</span><span class="t-sub" id="alerts-count"></span></span>
+        <a class="btn btn-green sm" href="telegram.html">Telegram · Change</a>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/data.js?v=6"></script>
+  <script src="js/app.js?v=6"></script>
+  <script src="js/pages/help.js?v=6"></script>
+</body>
+</html>

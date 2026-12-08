@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F5F5F7">
+  <title>Your car</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230A0A0A'/%3E%3Cpath d='M17.5 5 8 18.5h7l-1.5 8.5L23 13.5h-7z' fill='%233DD68C'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=6">
+</head>
+<body>
+  <div data-header="app" data-active="account"></div>
+
+  <main class="container mid stack">
+    <a class="back" href="account.html">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>
+      Account
+    </a>
+
+    <div class="cols" id="form-view">
+      <section class="card col-main stack lg rise" aria-label="Car details">
+        <div class="stack sm">
+          <h1 class="title" style="font-size:32px">Your car</h1>
+          <p class="lead" style="font-size:16px">We only show chargers that fit it.</p>
+        </div>
+
+        <div class="fields">
+          <label class="field">
+            <span>Brand</span>
+            <select id="brand">
+              <option>BYD</option><option>Chery</option><option>Zeekr</option><option>Changan</option>
+              <option>Li Auto</option><option>Hyundai</option><option>Kia</option><option>Tesla</option><option>Other</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Model</span>
+            <input id="model" type="text" placeholder="e.g. Song Plus" autocomplete="off">
+          </label>
+        </div>
+
+        <div class="stack sm">
+          <span class="eyebrow">Connectors your car supports</span>
+          <div class="grid-2" id="conns"></div>
+        </div>
+
+        <button class="btn btn-dark lg block" type="button" id="save">Save car</button>
+      </section>
+
+      <aside class="card col-side stack rise d2" aria-label="Preview">
+        <span class="eyebrow">Preview</span>
+        <div class="row" style="gap:14px">
+          <span class="tile dark" style="width:52px;height:52px;border-radius:16px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/></svg></span>
+          <span class="stack" style="gap:2px"><span style="font-size:20px;font-weight:700;letter-spacing:-.02em" id="p-title"></span><span class="t-sub" id="p-conns"></span></span>
+        </div>
+        <div class="stat soft">
+          <span style="font-size:40px;font-weight:700;letter-spacing:-.04em" id="p-fit"></span>
+          <span class="t-sub">example stations fit this car</span>
+        </div>
+      </aside>
+    </div>
+
+    <section class="card center-card hidden" id="done-view">
+      <span class="success pop"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="check" d="m6 12.5 4 4 8-9"/></svg></span>
+      <h1 class="title" style="font-size:32px">Car saved</h1>
+      <p class="lead" id="done-text"></p>
+      <div class="row wrap" style="justify-content:center">
+        <a class="btn btn-dark" href="map.html">See chargers that fit</a>
+        <a class="btn btn-soft" href="account.html">Back to account</a>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/data.js?v=6"></script>
+  <script src="js/app.js?v=6"></script>
+  <script src="js/pages/add-car.js?v=6"></script>
+</body>
+</html>

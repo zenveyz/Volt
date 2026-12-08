@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F5F5F7">
+  <title>Wallet and account</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230A0A0A'/%3E%3Cpath d='M17.5 5 8 18.5h7l-1.5 8.5L23 13.5h-7z' fill='%233DD68C'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=6">
+</head>
+<body>
+  <div data-header="app" data-active="account"></div>
+
+  <main class="container stack lg">
+    <h1 class="title rise">Wallet &amp; account</h1>
+
+    <div class="cols">
+      <div class="col-main stack" style="gap:20px">
+        <section class="card row wrap between rise d1" aria-label="Balance" style="gap:24px">
+          <div class="stack" style="gap:8px">
+            <span class="t-sub" style="font-size:15px">Balance</span>
+            <span style="font-size:48px;font-weight:700;letter-spacing:-.04em;line-height:1.05"><span id="balance">0</span> <span style="font-size:22px;letter-spacing:-.02em">so'm</span></span>
+            <span class="badge">Demo wallet · saved in this browser</span>
+          </div>
+          <div class="row wrap" style="gap:18px">
+            <a class="stack lift" href="topup.html" style="align-items:center;gap:8px;font-size:12px;font-weight:500">
+              <span class="tile round" style="width:56px;height:56px;background:var(--ink);box-shadow:0 6px 16px rgba(0,0,0,.18)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>
+              Top up
+            </a>
+            <a class="stack lift" href="topup.html#auto" style="align-items:center;gap:8px;font-size:12px;font-weight:500">
+              <span class="tile round grey" style="width:56px;height:56px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1D1D1F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg></span>
+              Auto top-up
+            </a>
+            <a class="stack lift" href="topup.html#methods" style="align-items:center;gap:8px;font-size:12px;font-weight:500">
+              <span class="tile round grey" style="width:56px;height:56px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1D1D1F" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18"/></svg></span>
+              Cards
+            </a>
+            <a class="stack lift" href="receipt.html" style="align-items:center;gap:8px;font-size:12px;font-weight:500">
+              <span class="tile round grey" style="width:56px;height:56px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1D1D1F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6"/></svg></span>
+              Receipts
+            </a>
+          </div>
+        </section>
+
+        <section class="stack sm rise d2" aria-label="Payment">
+          <h2 class="section-label">Payment</h2>
+          <div class="card flush list">
+            <a class="item" href="topup.html#methods">
+              <span class="tile sm grey">P</span>
+              <span class="grow"><span class="t-title">Default method</span></span>
+              <span class="t-sub" id="method">Payme</span>
+              <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+            </a>
+            <a class="item" href="topup.html#methods">
+              <span class="tile sm grey">+</span>
+              <span class="grow"><span class="t-title">Add a bank card</span><span class="t-sub">Humo or Uzcard</span></span>
+              <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+            </a>
+          </div>
+        </section>
+
+        <section class="stack sm rise d3" aria-label="Recent activity">
+          <div class="row between">
+            <h2 class="section-label">Recent activity</h2>
+            <a class="green" style="font-size:13px;font-weight:600" href="receipt.html">Receipts</a>
+          </div>
+          <div class="card flush list" id="activity"></div>
+        </section>
+      </div>
+
+      <div class="col-side stack" style="gap:20px">
+        <section class="card md stack rise d2" aria-label="Profile">
+          <div class="row" style="gap:14px">
+            <span class="tile round grey" style="width:56px;height:56px;color:var(--muted)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span>
+            <span class="stack" style="gap:3px;flex:1">
+              <span style="font-size:19px;font-weight:600;letter-spacing:-.01em">Guest</span>
+              <a class="green" style="font-size:13px;font-weight:600" href="telegram.html">Sign in with Telegram to sync</a>
+            </span>
+          </div>
+          <div class="stack sm">
+            <div class="row between"><span class="t-title" style="font-size:14px">Trusted reporter</span><span class="t-sub" id="reports-label">0 of 10 checks</span></div>
+            <div style="height:6px;border-radius:3px;background:#EEEEF0;overflow:hidden"><div class="grow-bar" id="reports-bar" style="width:0;height:6px;border-radius:3px;background:var(--green)"></div></div>
+            <span class="t-sub" style="font-size:12px">Confirm a station's status on the map to earn the badge.</span>
+          </div>
+        </section>
+
+        <section class="stack sm rise d3" aria-label="My car">
+          <h2 class="section-label">My car</h2>
+          <div class="card flush list">
+            <div class="item">
+              <span class="tile sm dark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/></svg></span>
+              <span class="grow"><span class="t-title" id="car-name">Car</span><span class="t-sub" id="car-conns"></span></span>
+              <span class="pill free">Default</span>
+            </div>
+            <a class="item" href="add-car.html" style="color:var(--green-text);font-weight:500">
+              <span class="tile sm green"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#06733E" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>
+              Change or add a car
+            </a>
+          </div>
+        </section>
+
+        <section class="stack sm rise d4" aria-label="Settings">
+          <h2 class="section-label">Settings</h2>
+          <div class="card flush list">
+            <a class="item" href="map.html">
+              <span class="tile sm c-orange"><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg></span>
+              <span class="grow"><span class="t-title" style="font-weight:500">Favorite stations</span></span>
+              <span class="t-sub" id="fav-count">0</span>
+              <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+            </a>
+            <a class="item" href="help.html?tab=notify">
+              <span class="tile sm c-red"><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 19.5a2 2 0 0 0 4 0z"/></svg></span>
+              <span class="grow"><span class="t-title" style="font-weight:500">Notifications</span></span>
+              <span class="t-sub" id="alerts-count">4 on</span>
+              <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+            </a>
+            <a class="item" href="help.html">
+              <span class="tile sm c-blue"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg></span>
+              <span class="grow"><span class="t-title" style="font-weight:500">Help &amp; support</span></span>
+              <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+            </a>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/data.js?v=6"></script>
+  <script src="js/app.js?v=6"></script>
+  <script src="js/pages/account.js?v=6"></script>
+</body>
+</html>

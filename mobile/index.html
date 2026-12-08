@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F5F5F7">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="description" content="Find a free EV charger in Tashkent that fits your car.">
+  <title>Chargers near you</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230A0A0A'/%3E%3Cpath d='M17.5 5 8 18.5h7l-1.5 8.5L23 13.5h-7z' fill='%233DD68C'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <link rel="stylesheet" href="mobile.css?v=2">
+</head>
+<body data-mobile>
+  <div class="app" id="app">
+
+    <!-- ============ MAP ============ -->
+    <section class="view view-map" id="view-map" aria-label="Map">
+      <div class="m-map" id="map"></div>
+      <div class="map-fallback hidden" id="map-fallback">The map needs an internet connection.<br>The list below still works.</div>
+
+      <div class="m-top">
+        <div class="m-row">
+          <label class="m-search">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6E6E73" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="q" type="search" placeholder="Search stations or districts" aria-label="Search stations or districts" autocomplete="off" enterkeyhint="search">
+          </label>
+          <a class="m-round" href="#profile" aria-label="Profile">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1D1D1F" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+          </a>
+        </div>
+        <div class="m-chips">
+          <a class="m-chip dark" href="../add-car.html"><span class="dot"></span><span id="car-label">Your car</span></a>
+          <button class="m-chip" type="button" id="f-avail" aria-pressed="false">Available now</button>
+          <button class="m-chip" type="button" id="f-fast" aria-pressed="false">Fast DC 100 kW+</button>
+        </div>
+      </div>
+
+      <button class="m-round locate" type="button" id="locate" aria-label="Use my location">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="#2F7BF6" aria-hidden="true"><path d="m3 11 18-8-8 18-2-8-8-2z"/></svg>
+      </button>
+
+      <div class="sheet" id="sheet">
+        <button class="sheet-handle" type="button" id="sheet-toggle" aria-label="Show more stations" aria-expanded="false"><span></span></button>
+        <div class="sheet-head">
+          <h1>Nearby</h1>
+          <span class="t-sub" id="count" aria-live="polite"></span>
+        </div>
+        <div class="sheet-list" id="list"></div>
+      </div>
+    </section>
+
+    <!-- ============ CHARGING ============ -->
+    <section class="view scroll hidden" id="view-charging" aria-label="Charging">
+      <div class="empty-screen hidden" id="ch-empty">
+        <span class="big-icon">
+          <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" fill="#15A05A"/></svg>
+        </span>
+        <h1>No active session</h1>
+        <p class="t-sub">Pick a free station on the map, or enter the code printed on the charger.</p>
+        <a class="btn btn-dark lg block" href="#map">Find a charger</a>
+        <a class="btn btn-soft block" href="#scan">Enter station code</a>
+      </div>
+
+      <div class="hidden" id="ch-live">
+        <div class="m-head">
+          <div>
+            <a class="back" href="#map">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>
+              <span id="ch-station">Station</span>
+            </a>
+            <h1>Charging</h1>
+          </div>
+          <span class="badge"><span class="live-dot"></span><span id="ch-live-label">Live</span></span>
+        </div>
+
+        <div class="m-card center rise">
+          <div class="ring-wrap">
+            <div class="halo"></div>
+            <svg viewBox="0 0 280 280" role="img" aria-labelledby="ch-ring-title">
+              <title id="ch-ring-title">Battery level</title>
+              <circle cx="140" cy="140" r="122" fill="none" stroke="#EEEEF0" stroke-width="16"/>
+              <circle id="ch-ring" cx="140" cy="140" r="122" fill="none" stroke="#15A05A" stroke-width="16" stroke-linecap="round" stroke-dasharray="0 767" transform="rotate(-90 140 140)"/>
+            </svg>
+            <div class="ring-center">
+              <div class="pct"><span id="ch-pct">0</span>%</div>
+              <div class="t-sub" id="ch-sub">Starting…</div>
+            </div>
+          </div>
+          <span class="tag" id="ch-car">Your car</span>
+        </div>
+
+        <div class="grid-2 rise d1">
+          <div class="stat"><span class="label">Energy</span><span class="value"><span id="ch-energy">0.0</span> <span class="unit">kWh</span></span></div>
+          <div class="stat"><span class="label">Power</span><span class="value"><span id="ch-power">0</span> <span class="unit">kW</span></span></div>
+          <div class="stat"><span class="label">Duration</span><span class="value" id="ch-time">0:00</span></div>
+          <div class="stat"><span class="label">Cost so far</span><span class="value"><span id="ch-cost">[cost]</span> <span class="unit">so'm</span></span></div>
+        </div>
+
+        <label class="toggle-row rise d2">
+          <span class="grow"><span class="t-title">Notify me at 80%</span><span class="t-sub" id="ch-notify-sub">Telegram message</span></span>
+          <input class="switch" type="checkbox" role="switch" id="ch-notify">
+        </label>
+
+        <button class="btn btn-danger lg block rise d3" type="button" id="ch-end">End session</button>
+      </div>
+    </section>
+
+    <!-- ============ WALLET ============ -->
+    <section class="view scroll hidden" id="view-wallet" aria-label="Wallet">
+      <div class="m-head">
+        <h1>Wallet</h1>
+        <a class="m-round sm" href="../receipt.html" aria-label="Receipts">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1D1D1F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6"/></svg>
+        </a>
+      </div>
+      <div class="balance rise">
+        <span class="t-sub">Balance</span>
+        <strong><span id="w-balance">0</span> <small>so'm</small></strong>
+        <span class="badge">Demo wallet · saved on this phone</span>
+      </div>
+      <div class="actions4 rise d1">
+        <a class="action primary" href="../topup.html"><span class="circle"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>Top up</a>
+        <a class="action" href="../topup.html#auto"><span class="circle"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1D1D1F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg></span>Auto top-up</a>
+        <a class="action" href="../topup.html#methods"><span class="circle"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1D1D1F" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18"/></svg></span>Cards</a>
+        <a class="action" href="../receipt.html"><span class="circle"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1D1D1F" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>History</a>
+      </div>
+      <h2 class="m-label">Recent activity</h2>
+      <div class="m-card list rise d2" id="w-activity"></div>
+    </section>
+
+    <!-- ============ PROFILE ============ -->
+    <section class="view scroll hidden" id="view-profile" aria-label="Profile">
+      <div class="m-head"><h1>Profile</h1></div>
+
+      <a class="m-card row-card rise" href="../telegram.html">
+        <span class="avatar">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#6E6E73" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+        </span>
+        <span class="grow"><span class="t-title" style="font-size:19px">Guest</span><span class="t-sub green">Sign in with Telegram to sync</span></span>
+        <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+      </a>
+
+      <div class="m-card pad rise d1">
+        <div class="between"><span class="t-title">Trusted reporter</span><span class="t-sub" id="p-reports">0 of 10 checks</span></div>
+        <div class="bar"><div id="p-bar"></div></div>
+        <span class="t-sub small">Tell other drivers if a station works. It takes one tap.</span>
+      </div>
+
+      <h2 class="m-label">My car</h2>
+      <div class="m-card list rise d2">
+        <div class="item">
+          <span class="tile sm dark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/></svg></span>
+          <span class="grow"><span class="t-title" id="p-car">Car</span><span class="t-sub" id="p-conns"></span></span>
+          <span class="pill free">Default</span>
+        </div>
+        <a class="item green" href="../add-car.html">
+          <span class="tile sm green"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#06733E" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>
+          Change or add a car
+        </a>
+      </div>
+
+      <h2 class="m-label">Language</h2>
+      <div class="seg lg rise d2" role="radiogroup" aria-label="Language" data-lang-switch>
+        <button type="button" role="radio" data-lang="uz" title="O'zbekcha">O'zbek</button>
+        <button type="button" role="radio" data-lang="ru" title="Русский">Русский</button>
+        <button type="button" role="radio" data-lang="en" title="English">English</button>
+      </div>
+
+      <h2 class="m-label">Settings</h2>
+      <div class="m-card list rise d3">
+        <a class="item" href="#map"><span class="tile sm c-orange"><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg></span><span class="grow"><span class="t-title normal">Favorite stations</span></span><span class="t-sub" id="p-favs">0</span></a>
+        <a class="item" href="../help.html?tab=notify"><span class="tile sm c-red"><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 19.5a2 2 0 0 0 4 0z"/></svg></span><span class="grow"><span class="t-title normal">Notifications</span></span><span class="t-sub" id="p-alerts">4 on</span></a>
+        <a class="item" href="../help.html"><span class="tile sm c-blue"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg></span><span class="grow"><span class="t-title normal">Help &amp; support</span></span></a>
+        <a class="item" href="../partner.html"><span class="tile sm green"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" fill="#15A05A"/></svg></span><span class="grow"><span class="t-title normal">For station owners</span></span></a>
+        <a class="item" href="../index.html"><span class="tile sm grey"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1D1D1F" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span><span class="grow"><span class="t-title normal">Full website</span></span></a>
+      </div>
+      <p class="t-sub small center-text"><span data-brand></span> · mobile website</p>
+    </section>
+
+    <!-- ============ STATION SHEET ============ -->
+    <div class="overlay hidden" id="station-overlay">
+      <a class="backdrop" href="#map" aria-label="Close station details"></a>
+      <div class="panel" id="station-panel" role="dialog" aria-modal="true" aria-labelledby="st-title"></div>
+    </div>
+
+    <!-- ============ STATION CODE SHEET ============ -->
+    <div class="overlay hidden" id="scan-overlay">
+      <a class="backdrop" href="#map" aria-label="Close"></a>
+      <form class="panel" id="scan-form" role="dialog" aria-modal="true" aria-labelledby="scan-title" novalidate>
+        <div class="grab"></div>
+        <h2 class="panel-title" id="scan-title">Start charging</h2>
+        <p class="t-sub">Enter the code printed on the charger. Camera scanning comes with the phone app.</p>
+        <label class="field"><span>Station code</span><input id="code" type="text" autocomplete="off" autocapitalize="none" placeholder="e.g. city" enterkeyhint="go"></label>
+        <div class="code-chips" id="code-chips"></div>
+        <button class="btn btn-dark lg block" type="submit">Start charging</button>
+      </form>
+    </div>
+
+    <!-- ============ TAB BAR ============ -->
+    <nav class="tabbar" aria-label="Main">
+      <a href="#map" data-tab="map">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>
+        Map
+      </a>
+      <a href="#charging" data-tab="charging">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+        Charging
+      </a>
+      <a class="scan" href="#scan" aria-label="Start charging with a station code">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 12h8"/></svg>
+      </a>
+      <a href="#wallet" data-tab="wallet">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12.5h2"/><path d="M6 6V5a2 2 0 0 1 2-2h9"/></svg>
+        Wallet
+      </a>
+      <a href="#profile" data-tab="profile">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+        Profile
+      </a>
+    </nav>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="../js/data.js?v=6"></script>
+  <script src="../js/app.js?v=6"></script>
+  <script src="mobile.js?v=2"></script>
+</body>
+</html>

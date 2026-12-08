@@ -1,0 +1,11 @@
+# Database (created by server.js) — never upload it
+data/*.db
+data/*.db-wal
+data/*.db-shm
+
+# Tools and local settings
+node_modules/
+.claude/
+*.log
+.DS_Store
+Thumbs.db

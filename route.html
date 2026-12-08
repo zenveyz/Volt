@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F5F5F7">
+  <title>Route</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230A0A0A'/%3E%3Cpath d='M17.5 5 8 18.5h7l-1.5 8.5L23 13.5h-7z' fill='%233DD68C'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <link rel="stylesheet" href="css/style.css?v=6">
+</head>
+<body>
+  <div data-header="app" data-active="map"></div>
+
+  <main class="container wide">
+    <div class="map-layout">
+      <section class="card md stack lg rise d1" aria-label="Route details" style="flex:1 1 360px;min-width:0">
+        <a class="back" id="back" href="map.html">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>
+          Back to station
+        </a>
+        <div class="stack" style="gap:6px">
+          <span class="eyebrow">Route to</span>
+          <h1 class="title" style="font-size:28px" id="st-name">Station</h1>
+          <span class="t-sub" id="st-addr"></span>
+        </div>
+        <div class="row" style="align-items:baseline">
+          <span style="font-size:44px;font-weight:700;letter-spacing:-.04em" id="eta">– min</span>
+          <span class="t-sub" style="font-size:15px" id="dist"></span>
+        </div>
+        <ol class="list" id="steps" style="list-style:none;margin:0;padding:0"></ol>
+        <p class="t-sub" style="margin:0;font-size:13px;line-height:1.5">The line on the map is a preview. Open a maps app for turn-by-turn directions with live traffic.</p>
+        <div class="stack sm" style="margin-top:auto">
+          <a class="btn btn-dark lg block" id="yandex" href="#" target="_blank" rel="noopener">Open in Yandex Maps</a>
+          <a class="btn btn-soft block" id="google" href="#" target="_blank" rel="noopener">Open in Google Maps</a>
+          <a class="btn btn-green block" id="reserve" href="reserve.html">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>
+            Reserve while driving
+          </a>
+        </div>
+      </section>
+
+      <section class="map-box rise d2" aria-label="Map with the route">
+        <div class="map" id="map"></div>
+        <div class="map-fallback hidden" id="map-fallback">The map needs an internet connection.<br>The buttons on the left still open your maps app.</div>
+        <div class="map-legend"><span><i style="background:#2F7BF6"></i><span id="chip">Route</span></span></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="js/data.js?v=6"></script>
+  <script src="js/app.js?v=6"></script>
+  <script src="js/pages/route.js?v=6"></script>
+</body>
+</html>

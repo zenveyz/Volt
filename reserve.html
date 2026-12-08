@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F5F5F7">
+  <title>Reservation</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230A0A0A'/%3E%3Cpath d='M17.5 5 8 18.5h7l-1.5 8.5L23 13.5h-7z' fill='%233DD68C'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=6">
+</head>
+<body>
+  <div data-header="app" data-active="map"></div>
+
+  <main class="container narrow stack">
+    <a class="back" id="back" href="map.html">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>
+      Back to map
+    </a>
+
+    <section class="card center-card rise" id="active-view" style="max-width:none">
+      <span class="success pop" id="badge"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="check" d="m6 12.5 4 4 8-9"/></svg></span>
+      <div class="stack sm">
+        <h1 class="title" style="font-size:32px" id="title">Your spot is held</h1>
+        <p class="lead" style="font-size:16px" id="lead"></p>
+      </div>
+
+      <div class="ring-wrap rise d2" style="width:200px;height:200px">
+        <svg viewBox="0 0 200 200" role="img" aria-labelledby="time-title">
+          <title id="time-title">Time left</title>
+          <circle cx="100" cy="100" r="88" fill="none" stroke="#EEEEF0" stroke-width="12"/>
+          <circle id="ring" cx="100" cy="100" r="88" fill="none" stroke="#15A05A" stroke-width="12" stroke-linecap="round" stroke-dasharray="553 553" transform="rotate(-90 100 100)" style="transition:stroke-dasharray 1s linear"/>
+        </svg>
+        <div class="center">
+          <span id="time" style="font-size:44px;font-weight:700;letter-spacing:-.04em;font-variant-numeric:tabular-nums">15:00</span>
+          <span class="t-sub" id="time-label">left to arrive</span>
+        </div>
+      </div>
+
+      <div class="kv-box rise d3" style="width:100%;text-align:left">
+        <div class="kv"><span>Station</span><span id="st-name">—</span></div>
+        <div class="kv"><span>Connector</span><span id="conn">—</span></div>
+        <div class="kv"><span>Distance</span><span id="dist">—</span></div>
+        <div class="kv"><span id="k4">Reservation fee</span><span id="v4">[fee] so'm</span></div>
+      </div>
+
+      <div class="row wrap rise d4" style="width:100%">
+        <a class="btn btn-soft lg" id="nav" href="route.html" style="flex:1 1 180px">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m3 11 18-8-8 18-2-8-8-2z"/></svg>
+          Navigate
+        </a>
+        <a class="btn btn-dark lg" id="start" href="charging.html" style="flex:2 1 240px">
+          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" fill="#3DD68C"/></svg>
+          <span id="start-text">I'm here · Start charging</span>
+        </a>
+      </div>
+      <button class="btn btn-text red" type="button" id="cancel">Cancel reservation</button>
+    </section>
+
+    <section class="card center-card hidden" id="end-view" style="max-width:none">
+      <span class="success grey pop"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#6E6E73" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></span>
+      <h1 class="title" style="font-size:30px" id="end-title">Reservation cancelled</h1>
+      <p class="lead" style="font-size:16px;max-width:26em" id="end-text"></p>
+      <div class="row wrap" style="justify-content:center">
+        <a class="btn btn-dark" href="map.html">Back to map</a>
+        <button class="btn btn-soft" type="button" id="again">Try again</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/data.js?v=6"></script>
+  <script src="js/app.js?v=6"></script>
+  <script src="js/pages/reserve.js?v=6"></script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F5F5F7">
+  <title>Top up wallet</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230A0A0A'/%3E%3Cpath d='M17.5 5 8 18.5h7l-1.5 8.5L23 13.5h-7z' fill='%233DD68C'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=6">
+</head>
+<body>
+  <div data-header="app" data-active="account"></div>
+
+  <main class="container mid stack">
+    <a class="back" href="account.html">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>
+      Wallet
+    </a>
+
+    <div class="cols" id="form-view">
+      <section class="card col-main stack lg rise" aria-label="Top up">
+        <h1 class="title" style="font-size:32px">Top up wallet</h1>
+
+        <div class="stack sm">
+          <span class="eyebrow">Amount, so'm</span>
+          <div class="grid-4" role="radiogroup" aria-label="Amount" id="amounts"></div>
+          <label class="field" style="flex-direction:row;align-items:center;gap:10px">
+            <span style="white-space:nowrap">Other amount</span>
+            <input id="custom" type="number" min="1000" step="1000" inputmode="numeric" placeholder="Enter amount" style="flex:1;min-width:0;text-align:right;font-weight:600">
+          </label>
+        </div>
+
+        <div class="stack sm" id="methods">
+          <span class="eyebrow">Pay with</span>
+          <div class="stack" role="radiogroup" aria-label="Payment method" id="method-list" style="gap:2px"></div>
+        </div>
+
+        <label class="toggle-row" id="auto">
+          <span style="flex:1;display:flex;flex-direction:column;gap:2px">
+            <span class="t-title">Auto top-up</span>
+            <span class="t-sub" id="auto-sub"></span>
+          </span>
+          <input class="switch" type="checkbox" role="switch" id="auto-switch">
+        </label>
+      </section>
+
+      <aside class="card col-side stack rise d2" aria-label="Summary">
+        <h2 class="h2">Summary</h2>
+        <div>
+          <div class="kv"><span>Top-up</span><span id="s-amt"></span></div>
+          <div class="kv"><span>Fee</span><span>[fee]</span></div>
+          <div class="kv"><span>Method</span><span id="s-method"></span></div>
+        </div>
+        <div class="stack" style="gap:2px">
+          <span class="t-sub">You pay</span>
+          <span style="font-size:34px;font-weight:700;letter-spacing:-.03em"><span id="s-total"></span> <span style="font-size:16px">so'm</span></span>
+        </div>
+        <button class="btn btn-dark lg block" type="button" id="pay">Pay</button>
+        <span class="t-sub" style="font-size:12px;line-height:1.5">Example flow: no real money moves. A real payment would open <span id="s-method2"></span> to confirm.</span>
+      </aside>
+    </div>
+
+    <section class="card center-card hidden" id="done-view">
+      <span class="success pop"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="check" d="m6 12.5 4 4 8-9"/></svg></span>
+      <h1 class="title" style="font-size:32px">Wallet topped up</h1>
+      <p class="lead" id="done-text"></p>
+      <div class="row wrap" style="justify-content:center">
+        <a class="btn btn-dark" href="account.html">Back to wallet</a>
+        <a class="btn btn-soft" href="map.html">Find a charger</a>
+      </div>
+      <button class="btn btn-text" type="button" id="again">Top up again</button>
+    </section>
+  </main>
+
+  <script src="js/data.js?v=6"></script>
+  <script src="js/app.js?v=6"></script>
+  <script src="js/pages/topup.js?v=6"></script>
+</body>
+</html>

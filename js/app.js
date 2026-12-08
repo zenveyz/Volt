@@ -1,0 +1,331 @@
+/* ==========================================================
+   Shared code for every page: settings, header, language,
+   toasts, saved data (localStorage) and small helpers.
+   Plain script (no modules) so pages work when opened by
+   double-click from your Desktop.
+   ========================================================== */
+(function () {
+  "use strict";
+
+  /* ---------- Settings you will want to change ---------- */
+  var CONFIG = {
+    brand: "Volt",         // Product name. Change it here and every page updates.
+    pricePerKwh: null,     // Price in so'm per kWh, e.g. 2500. null shows "[price]".
+    telegramBot: "",       // Your bot username without @, e.g. "my_ev_bot". Empty = example only.
+    defaultHere: { lat: 41.3111, lng: 69.2797, label: "Amir Temur Square" }, // used until the user shares location
+    defaultCar: { brand: "BYD", model: "Song Plus", conns: ["gbt", "type2"] },
+    // Map style. Fine for a prototype; for launch get your own key from a provider
+    // such as MapTiler or Stadia Maps and put their tile URL here.
+    mapTiles: {
+      base: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+      labels: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}",
+      maxZoom: 16,
+      attribution: "Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap contributors"
+    }
+  };
+
+  // Adds the map style above to a Leaflet map.
+  function addTiles(map) {
+    var t = CONFIG.mapTiles;
+    L.tileLayer(t.base, { maxZoom: t.maxZoom, attribution: t.attribution }).addTo(map);
+    if (t.labels) L.tileLayer(t.labels, { maxZoom: t.maxZoom, pane: "overlayPane" }).addTo(map);
+  }
+
+  /* ---------- Saved data (only in this browser) ---------- */
+  var PREFIX = "evweb:";
+  var store = {
+    get: function (key, fallback) {
+      try {
+        var raw = localStorage.getItem(PREFIX + key);
+        return raw === null ? fallback : JSON.parse(raw);
+      } catch (e) { return fallback; }
+    },
+    set: function (key, value) {
+      try { localStorage.setItem(PREFIX + key, JSON.stringify(value)); } catch (e) { /* storage blocked: keep going */ }
+    }
+  };
+
+  /* ---------- Icons ---------- */
+  var icon = {
+    bolt: function (color, size) {
+      size = size || 18;
+      return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" fill="' + (color || "#15A05A") + '"/></svg>';
+    },
+    check: function (size, cls) {
+      return '<svg width="' + (size || 14) + '" height="' + (size || 14) + '" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path ' + (cls ? 'class="' + cls + '" ' : "") + 'd="m6 12.5 4 4 8-9"/></svg>';
+    },
+    chevron: '<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>',
+    back: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>',
+    person: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>'
+  };
+
+  /* ---------- Helpers ---------- */
+  function esc(value) {
+    return String(value == null ? "" : value)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  function fmt(n) {
+    return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  }
+  function qs(name) {
+    try { return new URLSearchParams(location.search).get(name); } catch (e) { return null; }
+  }
+  function distanceKm(a, b) {
+    var R = 6371, rad = Math.PI / 180;
+    var dLat = (b.lat - a.lat) * rad, dLng = (b.lng - a.lng) * rad;
+    var h = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
+  function km(n) { return n < 10 ? n.toFixed(1) : String(Math.round(n)); }
+  function timeAgo(min) {
+    if (min < 1) return "just now";
+    if (min < 60) return min + " min ago";
+    var h = Math.round(min / 60);
+    return h + (h === 1 ? " hour ago" : " hours ago");
+  }
+
+  function here() { return store.get("here", null) || CONFIG.defaultHere; }
+  function car() {
+    var saved = store.get("car", null);
+    return saved && saved.conns && saved.conns.length ? saved : CONFIG.defaultCar;
+  }
+  function carLabel(c) {
+    c = c || car();
+    return c.brand + " " + c.model + " · " + c.conns.map(function (t) { return window.CONNECTORS[t].name; }).join(", ");
+  }
+  function stationById(id) {
+    var list = window.STATIONS || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return list[0];
+  }
+  function maxKw(st) { return Math.max.apply(null, st.connectors.map(function (c) { return c.kw; })); }
+  function priceLabel() { return CONFIG.pricePerKwh ? fmt(CONFIG.pricePerKwh) : "[price]"; }
+  function costLabel(kwh) { return CONFIG.pricePerKwh ? fmt(kwh * CONFIG.pricePerKwh) : "[cost]"; }
+
+  // Works out what a station means for the user's car.
+  // warn = a driver reported it broken in the last 3 hours.
+  function status(st, c) {
+    var s = baseStatus(st, c);
+    s.warn = st.lastReport === "broken" && st.verifiedMin != null && st.verifiedMin <= 180;
+    return s;
+  }
+  // "Checked 6 min ago by 3 drivers" / "Not checked by drivers yet"
+  function checkedText(st) {
+    if (st.verifiedMin == null) return "Not checked by drivers yet";
+    var n = Math.max(1, st.verifiedBy || 0);
+    return "Checked " + timeAgo(st.verifiedMin) + " by " + n + (n === 1 ? " driver" : " drivers");
+  }
+  function baseStatus(st, c) {
+    c = c || car();
+    var fit = st.connectors.filter(function (x) { return c.conns.indexOf(x.type) !== -1; });
+    var free = fit.filter(function (x) { return x.state === "free"; });
+    var busy = fit.filter(function (x) { return x.state === "busy"; });
+    if (!fit.length) return { kind: "none", label: "Doesn't fit your car", cta: "none", fit: fit, free: free, busy: busy };
+    if (free.length) {
+      free.sort(function (a, b) { return b.kw - a.kw; });
+      return { kind: "free", label: free.length + " free", cta: "charge", fit: fit, free: free, busy: busy, best: free[0] };
+    }
+    if (busy.length) {
+      var eta = Math.min.apply(null, busy.map(function (x) { return x.eta || 30; }));
+      return { kind: "busy", label: "Queue ~" + eta + " min", cta: "queue", eta: eta, fit: fit, free: free, busy: busy, best: busy[0] };
+    }
+    return { kind: "off", label: "Offline", cta: "offline", fit: fit, free: free, busy: busy };
+  }
+  var COLORS = {
+    free: { pin: "#15A05A", text: "#06733E", tile: "green" },
+    busy: { pin: "#F2A33A", text: "#9A5600", tile: "amber" },
+    off:  { pin: "#A1A1A6", text: "#6E6E73", tile: "grey" },
+    none: { pin: "#C7C7CC", text: "#6E6E73", tile: "grey" }
+  };
+
+  /* ---------- Wallet & activity (demo, stored in this browser) ---------- */
+  function balance() { return store.get("balance", 0); }
+  function addBalance(amount) { store.set("balance", balance() + amount); }
+  function activity() { return store.get("activity", []); }
+  function addActivity(entry) {
+    var list = activity();
+    entry.at = entry.at || Date.now();
+    list.unshift(entry);
+    store.set("activity", list.slice(0, 30));
+  }
+  function when(ts) {
+    var d = new Date(ts), now = new Date();
+    var time = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    if (d.toDateString() === now.toDateString()) return "Today, " + time;
+    var y = new Date(now); y.setDate(now.getDate() - 1);
+    if (d.toDateString() === y.toDateString()) return "Yesterday, " + time;
+    return d.toLocaleDateString([], { day: "numeric", month: "short" }) + ", " + time;
+  }
+
+  /* ---------- Server (when the site runs on node server.js) ---------- */
+  // true only when the stations came from our Node server (it sets VOLT_SERVER in /js/data.js).
+  // On GitHub Pages or a double-clicked file there is no server, so reports stay in this browser.
+  var online = !!window.VOLT_SERVER;
+  // Anonymous id for this browser, so one driver can't report the same station again and again.
+  function clientId() {
+    var id = store.get("client", null);
+    if (!id) {
+      id = window.crypto && crypto.randomUUID ? crypto.randomUUID()
+        : "c-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12);
+      store.set("client", id);
+    }
+    return id;
+  }
+  function api(path, options) {
+    return fetch(path, options).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (body) {
+        if (!res.ok) throw new Error(body.error || "Server error " + res.status);
+        return body;
+      });
+    });
+  }
+  function mergeStation(fresh) {
+    var list = window.STATIONS || [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === fresh.id) { Object.assign(list[i], fresh); return list[i]; }
+    }
+    list.push(fresh);
+    return fresh;
+  }
+  // Pulls the latest statuses (other drivers' reports) from the server.
+  function refreshStations() {
+    if (!online) return Promise.resolve(false);
+    return api("/api/stations").then(function (body) {
+      (body.stations || []).forEach(mergeStation);
+      return true;
+    }).catch(function () { return false; });
+  }
+  var REPORT_TEXT = { ok: "working", busy: "busy", broken: "broken" };
+  // Sends "working / busy / broken" for a station. Resolves true when it was saved.
+  function report(stationId, value) {
+    function thanks() {
+      store.set("reports", store.get("reports", 0) + 1);
+      toast(online
+        ? "Thanks! Marked as " + REPORT_TEXT[value] + ". Other drivers will see it."
+        : "Thanks! Marked as " + REPORT_TEXT[value] + " (saved on this device only in the demo).");
+    }
+    if (!online) {                       // opened without the server: keep it in this browser only
+      var st = stationById(stationId);
+      st.verifiedMin = 0;
+      st.verifiedBy = (st.verifiedBy || 0) + 1;
+      st.lastReport = value;
+      thanks();
+      return Promise.resolve(true);
+    }
+    return api("/api/stations/" + encodeURIComponent(stationId) + "/reports", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: value, client: clientId() })
+    }).then(function (body) {
+      if (body.station) mergeStation(body.station);
+      thanks();
+      return true;
+    }).catch(function (err) {
+      toast(err.message === "Failed to fetch" ? "Couldn't reach the server. Check your connection." : err.message);
+      return false;
+    });
+  }
+
+  /* ---------- Toasts ---------- */
+  var toastBox = null;
+  function toast(text) {
+    if (!toastBox) {
+      toastBox = document.createElement("div");
+      toastBox.className = "toasts";
+      toastBox.setAttribute("role", "status");
+      toastBox.setAttribute("aria-live", "polite");
+      document.body.appendChild(toastBox);
+    }
+    var el = document.createElement("div");
+    el.className = "toast";
+    el.innerHTML = '<span class="ok">' + icon.check(12) + "</span><span></span>";
+    el.lastChild.textContent = text;
+    toastBox.appendChild(el);
+    setTimeout(function () {
+      el.classList.add("out");
+      setTimeout(function () { el.remove(); }, 320);
+    }, 2800);
+  }
+
+  /* ---------- Header ---------- */
+  var LANGS = [["uz", "UZ", "O'zbekcha"], ["ru", "RU", "Русский"], ["en", "EN", "English"]];
+  function langSwitch() {
+    var current = store.get("lang", "uz");
+    return '<div class="seg" role="radiogroup" aria-label="Language" data-lang-switch>' +
+      LANGS.map(function (l) {
+        return '<button type="button" role="radio" data-lang="' + l[0] + '" aria-checked="' + (l[0] === current) + '" title="' + l[2] + '">' + l[1] + "</button>";
+      }).join("") + "</div>";
+  }
+  function headerHTML(kind, active) {
+    var logo = '<a class="logo" href="index.html"><span class="logo-mark">' + icon.bolt("#3DD68C", 18) + '</span><span data-brand></span></a>';
+    var nav, end;
+    if (kind === "site") {
+      nav = '<nav class="nav" aria-label="Main">' +
+        '<a href="index.html#features">Features</a>' +
+        '<a href="index.html#how">How it works</a>' +
+        '<a href="partner.html"' + (active === "partner" ? ' aria-current="page"' : "") + ">For station owners</a></nav>";
+      end = '<div class="header-end">' + langSwitch() + '<a class="btn btn-dark sm" href="map.html">Open map</a></div>';
+    } else {
+      var links = [["map", "map.html", "Map"], ["charging", "charging.html", "Charging"], ["account", "account.html", "Wallet &amp; account"]];
+      nav = '<nav class="nav" aria-label="Main">' + links.map(function (l) {
+        return '<a href="' + l[1] + '"' + (active === l[0] ? ' aria-current="page"' : "") + ">" + l[2] + "</a>";
+      }).join("") + "</nav>";
+      end = '<div class="header-end">' + langSwitch() + '<a class="avatar" href="account.html" aria-label="Your account">' + icon.person + "</a></div>";
+    }
+    return '<header class="app-header' + (kind === "site" ? " site" : "") + '"><div class="inner">' + logo + nav + end + "</div></header>";
+  }
+
+  function wireLanguage(root) {
+    root.querySelectorAll("[data-lang-switch] button").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        store.set("lang", btn.dataset.lang);
+        document.querySelectorAll("[data-lang-switch] button").forEach(function (b) {
+          b.setAttribute("aria-checked", String(b.dataset.lang === btn.dataset.lang));
+        });
+        if (btn.dataset.lang !== "en") toast(btn.title + " saved. Translations are the next step, so text stays in English for now.");
+        else toast("English selected");
+      });
+    });
+  }
+
+  function init() {
+    document.querySelectorAll("[data-header]").forEach(function (slot) {
+      slot.outerHTML = headerHTML(slot.dataset.header, slot.dataset.active);
+    });
+    document.querySelectorAll("[data-brand]").forEach(function (el) { el.textContent = CONFIG.brand; });
+    document.title = document.title ? document.title + " · " + CONFIG.brand : CONFIG.brand;
+    wireLanguage(document);
+    mobileHint();
+  }
+
+  // On a phone, offer the mobile website (once, until closed).
+  function mobileHint() {
+    if (document.body.hasAttribute("data-mobile") || window.innerWidth >= 700 || store.get("hideMobileHint", false)) return;
+    var header = document.querySelector(".app-header");
+    if (!header) return;
+    var bar = document.createElement("div");
+    bar.className = "mobile-hint";
+    bar.innerHTML = '<span><strong data-brand></strong> has a mobile version</span><a class="btn btn-dark sm" href="mobile/">Open</a>' +
+      '<button type="button" aria-label="Close">×</button>';
+    bar.querySelector("[data-brand]").textContent = CONFIG.brand;
+    bar.querySelector("button").addEventListener("click", function () {
+      store.set("hideMobileHint", true);
+      bar.remove();
+    });
+    header.insertAdjacentElement("afterend", bar);
+  }
+
+  window.APP = {
+    config: CONFIG, store: store, icon: icon, esc: esc, fmt: fmt, qs: qs, km: km, timeAgo: timeAgo,
+    distanceKm: distanceKm, here: here, car: car, carLabel: carLabel, stationById: stationById,
+    maxKw: maxKw, status: status, colors: COLORS, priceLabel: priceLabel, costLabel: costLabel,
+    balance: balance, addBalance: addBalance, activity: activity, addActivity: addActivity, when: when,
+    toast: toast, addTiles: addTiles, checkedText: checkedText,
+    online: online, api: api, report: report, refreshStations: refreshStations, clientId: clientId
+  };
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
