@@ -1,0 +1,80 @@
+/* "Charging complete" screen (js/charge-done.js): charging.html and the mobile website.
+   Uses the colour names both stylesheets share (--surface, --green, --red…), so the mobile dark look works too. */
+.cd {
+  position: fixed; inset: 0; z-index: 1500; display: flex; align-items: center; justify-content: center; padding: 20px;
+  background: rgba(10, 10, 12, .45); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  animation: cd-fade .3s ease both;
+}
+.app > .cd { position: absolute; align-items: flex-end; padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px)); }  /* mobile: inside the phone frame, from the bottom */
+@media (max-width: 560px) { .cd { align-items: flex-end; padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px)); } }
+
+.cd-card {
+  width: 100%; max-width: 410px; max-height: 100%; overflow: auto; background: var(--surface); color: var(--text);
+  border-radius: 32px; padding: 30px 22px 14px; box-shadow: 0 24px 60px rgba(0, 0, 0, .28);
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px;
+  animation: cd-up .6s cubic-bezier(.22, 1.25, .36, 1) both;
+}
+
+/* The check: circle draws, fills green, the tick draws, sparks fly out, two ripples */
+.cd-badge { position: relative; width: 96px; height: 96px; margin-bottom: 8px; flex: none; }
+.cd-badge svg { position: relative; display: block; width: 96px; height: 96px; overflow: visible; }
+.cd-circle { fill: var(--green); fill-opacity: 0; stroke: var(--green); stroke-width: 4; stroke-dasharray: 277; stroke-dashoffset: 277;
+  transform: rotate(-90deg); transform-origin: 48px 48px;
+  animation: cd-draw .55s .15s ease-out forwards, cd-fill .3s .6s ease-out forwards; }
+.cd-tick { fill: none; stroke: #fff; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 60; stroke-dashoffset: 60;
+  animation: cd-draw .35s .8s ease-out forwards; }
+.cd-ripple { position: absolute; inset: 0; border-radius: 50%; border: 3px solid var(--green); opacity: 0;
+  animation: cd-ripple 1.6s .75s ease-out 3; }
+.cd-ripple.r2 { animation-delay: 1.15s; }
+.cd-spark { position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%;
+  background: var(--volt); opacity: 0; transform: rotate(var(--a)) translateY(-40px);
+  animation: cd-spark .9s .75s cubic-bezier(.2, .8, .2, 1) forwards; }
+.cd-spark.s2 { width: 6px; height: 6px; margin: -3px 0 0 -3px; background: var(--amber); animation-delay: .85s; }
+
+.cd h2 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -.03em; line-height: 1.15; }
+.cd-sum { margin: 0; font-size: 14px; font-weight: 600; color: var(--green-text); font-variant-numeric: tabular-nums; }
+.cd-text { margin: 2px 0 8px; max-width: 320px; color: var(--muted); font-size: 15px; line-height: 1.45; }
+
+/* Free-time countdown, then the idle fee */
+.cd-timer { width: 100%; margin-bottom: 8px; padding: 14px 16px; border-radius: 20px; background: var(--fill);
+  display: flex; flex-direction: column; gap: 10px; text-align: left; transition: background .3s; }
+.cd-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cd-label { font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.cd-clock { font-size: 32px; font-weight: 700; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; transition: color .3s; }
+.cd-bar { height: 8px; border-radius: 99px; background: rgba(128, 128, 128, .2); overflow: hidden; }
+.cd-bar i { display: block; width: 100%; height: 100%; border-radius: inherit; background: var(--green); transition: width 1s linear, background .3s; }
+.cd-note { margin: 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
+.cd-timer.is-soon .cd-bar i { background: var(--amber); }
+.cd-timer.is-soon .cd-clock { color: var(--amber-text); }
+.cd-timer.is-fee { background: var(--warn-bg, #FDECEA); animation: cd-alert 1.8s ease-in-out infinite; }
+.cd-timer.is-fee .cd-label, .cd-timer.is-fee .cd-clock { color: var(--red); }
+.cd-timer.is-fee .cd-bar i { width: 100% !important; background: var(--red); }
+
+.cd-skip { border: 0; background: none; padding: 10px; font: inherit; font-size: 13px; color: var(--muted); cursor: pointer;
+  text-decoration: underline; text-underline-offset: 3px; }
+.cd-skip:hover { color: var(--text); }
+.cd-skip.hidden { display: none; }
+
+/* While charging: the glow behind the ring pulses faster and the ring keeps up with the number */
+.is-filling .halo { animation-duration: 1.1s !important; }
+.is-filling #ch-ring, .is-filling .ring-progress { transition: stroke-dasharray .12s linear; }
+/* Messages show at the top while this screen is open, so they don't cover it */
+body:has(.cd) .toasts { top: calc(16px + env(safe-area-inset-top, 0px)); bottom: auto; }
+
+@keyframes cd-fade { from { opacity: 0; } }
+@keyframes cd-up { from { opacity: 0; transform: translateY(60px) scale(.94); } }
+@keyframes cd-draw { to { stroke-dashoffset: 0; } }
+@keyframes cd-fill { to { fill-opacity: 1; } }
+@keyframes cd-ripple { 0% { opacity: .55; transform: scale(1); } 100% { opacity: 0; transform: scale(1.8); } }
+@keyframes cd-spark {
+  0% { opacity: 1; transform: rotate(var(--a)) translateY(-40px) scale(1); }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(-82px) scale(.3); }
+}
+@keyframes cd-alert { 0%, 100% { box-shadow: 0 0 0 0 rgba(217, 48, 37, 0); } 50% { box-shadow: 0 0 0 4px rgba(217, 48, 37, .18); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cd, .cd-card, .cd-ripple, .cd-spark, .cd-timer.is-fee { animation: none !important; }
+  .cd-circle, .cd-tick { animation: none !important; stroke-dashoffset: 0; }
+  .cd-circle { fill-opacity: 1; }
+  .cd-spark, .cd-ripple { display: none; }
+}

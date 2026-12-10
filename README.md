@@ -82,13 +82,26 @@ shows a bar that offers the mobile version. Some mobile buttons (Navigate, Reser
 still open the full-website pages, which also work on phones. When you get there from the mobile website, their
 back, "Back to map" and account links take you back to the mobile website (the "Full website" link in Profile turns this off).
 
+## Languages: Uzbek, Russian, English
+
+The UZ / RU / EN switch is in the header of the full website and in Profile on the mobile website.
+A new visitor gets the language of their browser (Uzbek, Russian or English), otherwise Uzbek.
+Uzbek is written in the Latin alphabet (oʻ, gʻ).
+
+- The pages are written in English. `js/i18n.js` swaps every piece of text for its Russian or Uzbek version before the page is shown,
+  including text that appears later (station details, messages, server errors).
+- All translations are in **`js/translations.js`**, one line per text: `["English", "Русский", "Oʻzbekcha"]`.
+  `{n}` stands for a number or name, and `{n|минута|минуты|минут}` picks the Russian word for 1, 2–4 or 5+.
+- To find text that has no translation yet, open a page in Russian or Uzbek and run `I18N.missing()` in the browser console.
+- Station names, districts and the mobile map's street names are translated too.
+
 ## Pages of the full website
 
 | File | What it is |
 |---|---|
 | `index.html` | Landing page |
 | `map.html` | Real map of Tashkent, station list, filters, search, station details, driver reports |
-| `charging.html` | Live charging session (counts up to 80%) |
+| `charging.html` | Charging session: fills to 100% in about 15 seconds (a sped-up demo), then "Charging complete" with the free-time countdown and idle fee |
 | `account.html` | Wallet, activity, car, settings |
 | `reserve.html` | Hold a connector for 15 min, or join the queue |
 | `route.html` | Route preview + "Open in Yandex Maps / Google Maps" |
@@ -106,6 +119,8 @@ All in **`js/app.js`**, at the top:
 
 - `brand` sets the product name on every page. It is currently **"Volt"**. Check that the name is free to register as a trademark in Uzbekistan before you launch.
 - `pricePerKwh` is your price in so'm. Until you set it, pages show `[price]` and `[cost]`.
+- `idleFreeMin` and `idleFeePerMin`: after charging, the driver has 10 free minutes to move the car, then pays 5 000 so'm for each started minute.
+  The "Charging complete" screen (`js/charge-done.js`) counts this down; its "Skip to the end of the free time (demo)" link jumps to the last 5 seconds for a demo.
 - `telegramBot` is your bot's username. Until you set it, the Telegram button only shows a message.
 - `mapTiles` is the map style of the full website. Fine for a prototype; for launch, get your own key from a map provider.
   The mobile website's map styles are at the top of the map code in `mobile/mobile.js` (`MAP_STYLE`).
@@ -124,4 +139,4 @@ All in **`js/app.js`**, at the top:
 3. Accounts with Telegram login, so wallets and cars follow the user between devices.
 4. Live charger status from partner networks (OCPP or their APIs).
 5. Real payments through Payme / Click / Uzum, handled on the server.
-6. Uzbek and Russian translations, then a Telegram Mini App and phone apps built on the mobile version.
+6. A Telegram Mini App and phone apps built on the mobile version, with the translations checked by native speakers.

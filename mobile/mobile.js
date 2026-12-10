@@ -22,8 +22,6 @@
   var selected = null;                               // station shown in the sheet
   var chargeTimer = null;
 
-  var START_PCT = 30;                                // demo battery level at the start of a session
-  var KWH_PER_PCT = 0.75;                            // demo: about a 75 kWh battery
   var RING = 766.5;                                  // circumference of the charging ring
 
   var ICON = {
@@ -55,7 +53,7 @@
       if (s.kind === "none") return false;
       if (filters.avail && s.kind !== "free") return false;
       if (filters.fast && A.maxKw(st) < 100) return false;
-      if (filters.q && (st.name + " " + st.district + " " + st.id).toLowerCase().indexOf(filters.q) === -1) return false;
+      if (filters.q && (st.name + " " + st.district + " " + st.id + " " + A.t(st.name) + " " + A.t(st.district)).toLowerCase().indexOf(filters.q) === -1) return false;
       return true;
     }).sort(function (a, b) { return dist(a) - dist(b); });
   }
@@ -316,6 +314,20 @@
     }
     return null;
   }
+  // Place and street names in the chosen language: the Russian or Uzbek name from OpenStreetMap
+  // when the map has one, otherwise the local name. Road numbers stay as they are.
+  function labelLanguage() {
+    var code = A.lang();
+    if (!map || code === "en") return;
+    var field = code === "ru"
+      ? ["coalesce", ["get", "name:ru"], ["get", "name"], ["get", "name:latin"]]
+      : ["coalesce", ["get", "name:uz"], ["get", "name:latin"], ["get", "name"]];
+    map.getStyle().layers.forEach(function (l) {
+      if (l.type !== "symbol" || !l.layout || !l.layout["text-field"]) return;
+      if (JSON.stringify(l.layout["text-field"]).indexOf("name") === -1) return;
+      try { map.setLayoutProperty(l.id, "text-field", field); } catch (err) { /* a layer the style changed: skip it */ }
+    });
+  }
   function paintMap() {
     if (!map || !styleReady) return;
     var c = PALETTE[isDark() ? "dark" : "light"];
@@ -348,7 +360,7 @@
       node.classList.remove("k-free", "k-busy", "k-off", "k-none", "sel");
       node.classList.add("mpin", "k-" + kind);
       if (on) node.classList.add("sel");
-      node.setAttribute("aria-label", st.name + ", " + A.status(st, car).label);
+      node.setAttribute("aria-label", A.t(st.name) + ", " + A.t(A.status(st, car).label));
       node.innerHTML = pinHTML(st, on);
       node.style.zIndex = on ? 3 : kind === "none" ? 1 : 2;
     });
@@ -375,7 +387,7 @@
       return;
     }
     map.touchZoomRotate.disableRotation();
-    map.on("style.load", function () { styleReady = true; paintMap(); });   // our colours before the first tiles show
+    map.on("style.load", function () { styleReady = true; paintMap(); labelLanguage(); });   // our colours and language before the first tiles show
     map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-left");
     map.once("load", function () {                      // map credits stay behind the small (i) button until tapped
       var attrib = map.getContainer().querySelector(".maplibregl-ctrl-attrib");
@@ -534,17 +546,27 @@
       go("#station/" + id);
       return false;
     }
-    var active = A.store.get("activeSession", null);
-    if (!active || active.stationId !== id) {
-      A.store.set("activeSession", { stationId: id, connType: s.best.type, bay: s.best.bay || null, kw: s.best.kw, startedAt: Date.now(), told: false });
-    }
+    var active = A.activeSession();                 // a session already running here just continues
+    if (!active || active.stationId !== id) A.newSession(st, s.best);
     A.store.set("lastStation", id);
     history.replaceState(null, "", "#charging");
     return true;
   }
-  function stopTimer() { if (chargeTimer) { clearInterval(chargeTimer); chargeTimer = null; } }
+  var doneScreen = null;                            // "Charging complete" (js/charge-done.js)
+  function stopTimer() {
+    if (chargeTimer) { clearInterval(chargeTimer); chargeTimer = null; }
+    if (doneScreen) { doneScreen.close(); doneScreen = null; }
+  }
+  function finishSession() {
+    var active = A.activeSession();
+    if (!active) return;
+    A.endSession(active);
+    stopTimer();
+    location.href = "../receipt.html?done=1";
+  }
+  // Demo session: the battery fills to 100% like a time-lapse (APP.chargeState), then the bay is free for 10 minutes.
   function renderCharging(countUp) {
-    var active = A.store.get("activeSession", null);
+    var active = A.activeSession();
     var st = active && findStation(active.stationId);
     $("ch-empty").classList.toggle("hidden", !!st);
     $("ch-live").classList.toggle("hidden", !st);
@@ -556,56 +578,39 @@
     $("ch-car").textContent = car.brand + " " + car.model + " · " + C[active.connType].name + " " + active.kw + " kW";
     $("ch-notify").checked = A.store.get("notify80", true);
 
-    var shown = countUp ? 0 : null;
+    function set(id, text) { var el = $(id); if (el.textContent !== String(text)) el.textContent = text; }
+    var shown = countUp ? 0 : A.chargeState(active).pct;
     function tick() {
-      var secs = Math.max(0, Math.floor((Date.now() - active.startedAt) / 1000));
-      var pct = Math.min(80, START_PCT + Math.floor(secs / 3));     // demo: +1% every 3 seconds
-      if (shown !== null) { shown = Math.min(pct, shown + 3); if (shown >= pct) shown = null; }
-      var p = shown === null ? pct : shown;
-      var done = pct >= 80;
-      var kwh = (pct - START_PCT) * KWH_PER_PCT;
-      $("ch-pct").textContent = p;
-      $("ch-ring").setAttribute("stroke-dasharray", (RING * p / 100).toFixed(1) + " 767");
-      $("ch-ring-title").textContent = "Battery at " + p + " percent";
-      $("ch-sub").textContent = done ? "Reached 80%" : "80% in " + Math.max(1, Math.ceil((80 - pct) * 3 / 60)) + " min";
-      $("ch-sub").style.color = done ? "var(--green-text)" : "";
-      $("ch-energy").textContent = kwh.toFixed(1);
-      $("ch-power").textContent = done ? 22 : Math.round(active.kw * 0.8) + (secs % 3) - 1;
-      $("ch-time").textContent = Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0");
-      $("ch-cost").textContent = A.costLabel(kwh);
+      var c = A.chargeState(active);
+      shown = shown < c.pct ? Math.min(c.pct, shown + 2) : c.pct;
+      set("ch-pct", shown);
+      $("ch-ring").setAttribute("stroke-dasharray", (RING * shown / 100).toFixed(1) + " 767");
+      set("ch-ring-title", "Battery at " + shown + " percent");
+      set("ch-sub", c.done ? "Charged to 100%" : "100% in " + c.minsLeft + " min");
+      $("ch-sub").style.color = c.done ? "var(--green-text)" : "";
+      set("ch-energy", A.dec(c.kwh, 1));
+      set("ch-power", c.power);
+      set("ch-time", Math.floor(c.secs / 60) + ":" + String(c.secs % 60).padStart(2, "0"));
+      set("ch-cost", A.costLabel(c.kwh));
       var notify = A.store.get("notify80", true);
-      $("ch-notify-sub").textContent = notify ? (done ? "Telegram message sent" : "Telegram message") : "Off";
-      if (done && notify && !active.told) {
-        active.told = true;
+      set("ch-notify-sub", notify ? (c.pct >= 80 ? "Telegram message sent" : "Telegram message") : "Off");
+      $("ch-live").classList.toggle("is-filling", !c.done);
+      if (c.pct >= 80 && notify && !active.told.n80) {
+        active.told.n80 = true;
         A.store.set("activeSession", active);
         A.toast("Battery reached 80%. Telegram message sent (example)");
       }
+      if (c.done && shown >= 100 && !doneScreen) {
+        doneScreen = ChargeDone.open($("app"), active, { onMoved: finishSession });
+      }
     }
     tick();
-    chargeTimer = setInterval(tick, shown === null ? 1000 : 30);
-    if (shown !== null) {                         // fast count-up first, then once a second
-      setTimeout(function () { stopTimer(); shown = null; tick(); chargeTimer = setInterval(tick, 1000); }, 900);
-    }
+    chargeTimer = setInterval(tick, 100);
   }
   $("ch-notify").addEventListener("change", function () {
     A.store.set("notify80", this.checked);
   });
-  $("ch-end").addEventListener("click", function () {
-    var active = A.store.get("activeSession", null);
-    if (!active) return;
-    var secs = Math.max(1, Math.floor((Date.now() - active.startedAt) / 1000));
-    var pct = Math.min(80, START_PCT + Math.floor(secs / 3));
-    var session = {
-      type: "session", stationId: active.stationId, connType: active.connType, bay: active.bay || 1,
-      kwh: Math.round((pct - START_PCT) * KWH_PER_PCT * 10) / 10, secs: secs,
-      from: START_PCT, to: pct, startedAt: active.startedAt, at: Date.now()
-    };
-    A.store.set("lastSession", session);
-    A.addActivity(session);
-    A.store.set("activeSession", null);
-    stopTimer();
-    location.href = "../receipt.html?done=1";
-  });
+  $("ch-end").addEventListener("click", finishSession);
 
   /* ---------- Wallet ---------- */
   function renderWallet() {
@@ -619,7 +624,7 @@
     $("w-activity").innerHTML = list.slice(0, 10).map(function (e, i) {
       if (e.type === "topup") {
         return '<a class="item" href="../topup.html"><span class="tile sm grey"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>' +
-          '<span class="grow"><span class="t-title">Top up · ' + A.esc(e.method) + '</span><span class="t-sub">' + A.when(e.at) + "</span></span>" +
+          '<span class="grow"><span class="t-title">Top-up · ' + A.esc(e.method) + '</span><span class="t-sub">' + A.when(e.at) + "</span></span>" +
           '<span class="t-title green">+' + A.fmt(e.amount) + "</span></a>";
       }
       var st = findStation(e.stationId);
@@ -640,7 +645,7 @@
     $("p-favs").textContent = favs.length;
     var alerts = A.store.get("alerts", { n80: true, resv: true, fav: true, low: true, news: false });
     $("p-alerts").textContent = Object.keys(alerts).filter(function (k) { return alerts[k]; }).length + " on";
-    var lang = A.store.get("lang", "uz");
+    var lang = A.lang();
     document.querySelectorAll("#view-profile [data-lang]").forEach(function (b) {
       b.setAttribute("aria-checked", String(b.dataset.lang === lang));
     });

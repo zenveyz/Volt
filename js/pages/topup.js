@@ -114,6 +114,9 @@
      Apple's own button from the Apple Pay JS SDK (it draws the official mark, so never redraw it).
      Click's checkout takes Apple Pay, so a real version asks the backend for a Click invoice and
      Apple Pay runs there. Here it only finishes the example top-up. */
+  // Apple draws the words on its button. It has Russian but no Uzbek, so in Uzbek it shows only the Apple Pay mark.
+  if (A.lang() === "ru") $("apple-pay").setAttribute("locale", "ru-RU");
+  if (A.lang() === "uz") $("apple-pay").setAttribute("type", "plain");
   if (window.customElements) customElements.whenDefined("apple-pay-button").then(function () {
     $("ap-wrap").classList.remove("hidden");
   });
@@ -363,7 +366,7 @@
     if (!qr) return;
     var url = qr.url;
     if (navigator.share) {
-      navigator.share({ title: "Pay for my Volt top-up", text: A.fmt(qr.amount) + " so'm for my EV charging wallet", url: url })
+      navigator.share({ title: A.t("Pay for my Volt top-up"), text: A.t(A.fmt(qr.amount) + " so'm for my EV charging wallet"), url: url })
         .catch(function () { /* closed the share sheet */ });
     } else {
       copyText(url).then(function () { A.toast("Link copied. Send it to whoever will pay."); }, function () { A.toast(url); });

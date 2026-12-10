@@ -14,6 +14,8 @@
     telegramBot: "",       // Your bot username without @, e.g. "my_ev_bot". Empty = example only.
     defaultHere: { lat: 41.3111, lng: 69.2797, label: "Amir Temur Square" }, // used until the user shares location
     defaultCar: { brand: "BYD", model: "Song Plus", conns: ["gbt", "type2"] },
+    idleFreeMin: 10,       // After charging the bay is free for this many minutes…
+    idleFeePerMin: 5000,   // …then each started minute costs this many so'm until the car leaves.
     // Map style. Fine for a prototype; for launch get your own key from a provider
     // such as MapTiler or Stadia Maps and put their tile URL here.
     mapTiles: {
@@ -104,6 +106,62 @@
   function priceLabel() { return CONFIG.pricePerKwh ? fmt(CONFIG.pricePerKwh) : "[price]"; }
   function costLabel(kwh) { return CONFIG.pricePerKwh ? fmt(kwh * CONFIG.pricePerKwh) : "[cost]"; }
 
+  /* ---------- Demo charging session (charging.html and the mobile website) ----------
+     Like a time-lapse: the battery fills from 30% to 100% in 14 seconds and each real second shows
+     as 2.5 minutes. After that the real clock runs: CONFIG.idleFreeMin free minutes, then the idle fee.
+     Later all of this comes from the charger (OCPP) through your backend. */
+  var DEMO = { from: 30, pctPerSec: 5, lapse: 150, kwhPerPct: 0.75 };
+  var FILL_SECS = (100 - DEMO.from) / DEMO.pctPerSec;
+  function newSession(st, conn) {
+    var active = { stationId: st.id, connType: conn.type, bay: conn.bay || null, kw: conn.kw, startedAt: Date.now(), told: {} };
+    store.set("activeSession", active);
+    store.set("lastStation", st.id);
+    return active;
+  }
+  function chargeState(active, now) {
+    now = now || Date.now();
+    var real = Math.max(0, (now - active.startedAt) / 1000);
+    var pct = Math.min(100, Math.floor(DEMO.from + real * DEMO.pctPerSec));
+    var doneAt = active.doneAt || active.startedAt + FILL_SECS * 1000;
+    var done = pct >= 100;
+    var idle = done ? Math.max(0, (now - doneAt) / 1000) : 0;
+    var free = CONFIG.idleFreeMin * 60, over = Math.max(0, idle - free);
+    var feeMins = Math.ceil(over / 60);
+    var power = done ? 0 : Math.round(active.kw * 0.8 * (pct < 80 ? 1 : 1 - (pct - 80) / 25)) + (Math.floor(real) % 3) - 1;
+    return {
+      from: DEMO.from, pct: pct, done: done, doneAt: doneAt,
+      kwh: (pct - DEMO.from) * DEMO.kwhPerPct,
+      secs: Math.round(Math.min(real, FILL_SECS) * DEMO.lapse),                     // shown duration
+      minsLeft: Math.max(1, Math.ceil((100 - pct) / DEMO.pctPerSec * DEMO.lapse / 60)),
+      power: Math.max(0, power),
+      idle: idle, free: free, freeLeft: Math.max(0, free - idle), over: over,
+      feeMins: feeMins, fee: feeMins * CONFIG.idleFeePerMin
+    };
+  }
+  // The session in progress. One left over from long ago (an hour after its free time ended) is dropped.
+  function activeSession() {
+    var active = store.get("activeSession", null);
+    if (!active || !active.startedAt) return null;
+    if (typeof active.told !== "object" || !active.told) active.told = {};
+    var c = chargeState(active);
+    if (c.done && c.over > 3600) { store.set("activeSession", null); return null; }
+    return active;
+  }
+  // Ends it: the receipt gets the energy, the shown duration and any idle fee.
+  function endSession(active) {
+    var c = chargeState(active), now = Date.now();
+    var session = {
+      type: "session", stationId: active.stationId, connType: active.connType, bay: active.bay || 1,
+      kwh: Math.round(c.kwh * 10) / 10, secs: Math.max(1, c.secs), from: c.from, to: c.pct,
+      idleFee: c.fee, idleMins: c.feeMins,
+      startedAt: now - Math.max(1, c.secs) * 1000, at: now
+    };
+    store.set("lastSession", session);
+    addActivity(session);
+    store.set("activeSession", null);
+    return session;
+  }
+
   // Works out what a station means for the user's car.
   // warn = a driver reported it broken in the last 3 hours.
   function status(st, c) {
@@ -150,13 +208,17 @@
     list.unshift(entry);
     store.set("activity", list.slice(0, 30));
   }
+  // Dates and times in the chosen language (js/i18n.js); "Today" and "Yesterday" are translated there.
+  var LOCALE = window.I18N ? I18N.locale : [];
+  function dec(n, digits) { return Number(n).toLocaleString(LOCALE, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false }); }
+  function clock(ts) { return new Date(ts).toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" }); }
   function when(ts) {
     var d = new Date(ts), now = new Date();
-    var time = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    var time = clock(ts);
     if (d.toDateString() === now.toDateString()) return "Today, " + time;
     var y = new Date(now); y.setDate(now.getDate() - 1);
     if (d.toDateString() === y.toDateString()) return "Yesterday, " + time;
-    return d.toLocaleDateString([], { day: "numeric", month: "short" }) + ", " + time;
+    return d.toLocaleDateString(LOCALE, { day: "numeric", month: "short" }) + ", " + time;
   }
 
   /* ---------- Server (when the site runs on node server.js) ---------- */
@@ -250,10 +312,11 @@
   }
 
   /* ---------- Header ---------- */
-  var LANGS = [["uz", "UZ", "O'zbekcha"], ["ru", "RU", "Русский"], ["en", "EN", "English"]];
+  var LANGS = [["uz", "UZ", "Oʻzbekcha"], ["ru", "RU", "Русский"], ["en", "EN", "English"]];
+  function lang() { return window.I18N ? I18N.lang : store.get("lang", "uz"); }
   function langSwitch() {
-    var current = store.get("lang", "uz");
-    return '<div class="seg" role="radiogroup" aria-label="Language" data-lang-switch>' +
+    var current = lang();
+    return '<div class="seg" role="radiogroup" aria-label="Language" data-lang-switch translate="no">' +
       LANGS.map(function (l) {
         return '<button type="button" role="radio" data-lang="' + l[0] + '" aria-checked="' + (l[0] === current) + '" title="' + l[2] + '">' + l[1] + "</button>";
       }).join("") + "</div>";
@@ -280,12 +343,11 @@
   function wireLanguage(root) {
     root.querySelectorAll("[data-lang-switch] button").forEach(function (btn) {
       btn.addEventListener("click", function () {
-        store.set("lang", btn.dataset.lang);
         document.querySelectorAll("[data-lang-switch] button").forEach(function (b) {
           b.setAttribute("aria-checked", String(b.dataset.lang === btn.dataset.lang));
         });
-        if (btn.dataset.lang !== "en") toast(btn.title + " saved. Translations are the next step, so text stays in English for now.");
-        else toast("English selected");
+        if (window.I18N) I18N.set(btn.dataset.lang);   // saves it and reloads the page in that language
+        else store.set("lang", btn.dataset.lang);
       });
     });
   }
@@ -381,7 +443,9 @@
     config: CONFIG, store: store, icon: icon, esc: esc, fmt: fmt, qs: qs, km: km, timeAgo: timeAgo,
     distanceKm: distanceKm, here: here, car: car, carLabel: carLabel, stationById: stationById,
     maxKw: maxKw, status: status, colors: COLORS, priceLabel: priceLabel, costLabel: costLabel,
-    balance: balance, addBalance: addBalance, activity: activity, addActivity: addActivity, when: when,
+    balance: balance, addBalance: addBalance, activity: activity, addActivity: addActivity, when: when, clock: clock, dec: dec,
+    lang: lang, t: function (text) { return window.I18N ? I18N.t(text) : text; },
+    newSession: newSession, chargeState: chargeState, activeSession: activeSession, endSession: endSession,
     toast: toast, addTiles: addTiles, checkedText: checkedText,
     online: online, api: api, report: report, refreshStations: refreshStations, clientId: clientId
   };

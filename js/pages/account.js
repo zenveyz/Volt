@@ -32,7 +32,7 @@
     if (e.type === "topup") {
       return '<a class="item" href="topup.html">' +
         '<span class="tile round grey"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1D1D1F" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>' +
-        '<span class="grow"><span class="t-title">Top up · ' + A.esc(e.method) + '</span><span class="t-sub">' + A.when(e.at) + "</span></span>" +
+        '<span class="grow"><span class="t-title">Top-up · ' + A.esc(e.method) + '</span><span class="t-sub">' + A.when(e.at) + "</span></span>" +
         '<span class="t-title green">+' + A.fmt(e.amount) + "</span></a>";
     }
     var st = A.stationById(e.stationId);

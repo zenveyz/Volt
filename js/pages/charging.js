@@ -1,85 +1,70 @@
-/* Charging page: a live demo session that counts up to 80%.
+/* Charging page: a demo session. "Start charging" opens this page and the battery fills to 100%
+   like a time-lapse (APP.chargeState in js/app.js). Then the "Charging complete" screen counts down
+   the free minutes before the idle fee (js/charge-done.js).
    Later this data comes from the charger (OCPP) through your backend. */
 (function () {
   "use strict";
   var A = window.APP, C = window.CONNECTORS;
-  var car = A.car();
-  var st = A.stationById(A.qs("station") || A.store.get("lastStation", "city"));
-  var s = A.status(st, car);
-  var conn = s.best || st.connectors[0];
-
-  var START_PCT = 30;       // demo: battery level when the session started
-  var KWH_PER_PCT = 0.75;   // demo: about a 75 kWh battery
-  var RING = 766.5;         // circumference of the progress ring
-
-  var state = { pct: 68, shown: 0, secs: 1122, notify: A.store.get("notify80", true), told: false };
   var $ = function (id) { return document.getElementById(id); };
-  var startedAt = Date.now() - state.secs * 1000;
+  var RING = 766.5;         // circumference of the progress ring
+  var car = A.car();
+
+  // A session already running continues; otherwise this station starts one now.
+  var active = A.activeSession();
+  var st = A.stationById(A.qs("station") || (active && active.stationId) || A.store.get("lastStation", "city"));
+  if (!active || active.stationId !== st.id) {
+    var s = A.status(st, car);
+    active = A.newSession(st, s.best || st.connectors[0]);
+  }
+  var conn = { type: active.connType, kw: active.kw, bay: active.bay || 1 };
 
   // Static info
-  A.store.set("lastStation", st.id);
   $("station-name").textContent = st.name;
   $("back").href = "map.html?station=" + st.id;
   $("car-conn").textContent = car.brand + " " + car.model + " · " + C[conn.type].name + " " + conn.kw + " kW";
   $("connector").textContent = C[conn.type].name + " · Bay " + conn.bay;
   $("price").textContent = A.priceLabel();
-  $("started").textContent = "Today, " + new Date(startedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  $("started").textContent = "Today, " + A.clock(active.startedAt);
   $("live").textContent = "Live · " + C[conn.type].name + " · Bay " + conn.bay;
-  $("notify").checked = state.notify;
+  $("notify").checked = A.store.get("notify80", true);
 
+  function set(id, text) { var el = $(id); if (el.textContent !== String(text)) el.textContent = text; }
+  var shown = 0, done = null;
   function render() {
-    var kwh = (state.pct - START_PCT) * KWH_PER_PCT;
-    var left = Math.max(0, Math.round((80 - state.pct) * 0.75));
-    var done = state.pct >= 80;
-    $("pct").textContent = state.shown;
-    $("ring").setAttribute("stroke-dasharray", (RING * state.shown / 100).toFixed(1) + " 767");
-    $("pct-label").textContent = "Battery at " + state.shown + " percent";
-    $("sub").textContent = done ? "Reached 80%" : "80% in " + left + " min";
-    $("sub").style.color = done ? "var(--green-text)" : "var(--muted)";
-    $("energy").textContent = kwh.toFixed(1);
-    $("power").textContent = done ? 22 : [96, 95, 97, 96, 94, 96][state.secs % 6];
-    $("duration").textContent = Math.floor(state.secs / 60) + ":" + String(state.secs % 60).padStart(2, "0");
-    $("cost").textContent = A.costLabel(kwh);
-    $("notify-sub").textContent = state.notify ? (done ? "Telegram message sent" : "Telegram message") : "Off";
+    var c = A.chargeState(active);
+    shown = shown < c.pct ? Math.min(c.pct, shown + 2) : c.pct;     // the number counts up when the page opens
+    var notify = A.store.get("notify80", true);
+    set("pct", shown);
+    $("ring").setAttribute("stroke-dasharray", (RING * shown / 100).toFixed(1) + " 767");
+    set("pct-label", "Battery at " + shown + " percent");
+    set("sub", c.done ? "Charged to 100%" : "100% in " + c.minsLeft + " min");
+    $("sub").style.color = c.done ? "var(--green-text)" : "var(--muted)";
+    set("energy", A.dec(c.kwh, 1));
+    set("power", c.power);
+    set("duration", Math.floor(c.secs / 60) + ":" + String(c.secs % 60).padStart(2, "0"));
+    set("cost", A.costLabel(c.kwh));
+    set("notify-sub", notify ? (c.pct >= 80 ? "Telegram message sent" : "Telegram message") : "Off");
+    document.body.classList.toggle("is-filling", !c.done);
+    if (c.pct >= 80 && notify && !active.told.n80) {
+      active.told.n80 = true;
+      A.store.set("activeSession", active);
+      A.toast("Battery reached 80%. Telegram message sent (example)");
+    }
+    if (c.done && shown >= 100 && !done) {
+      done = ChargeDone.open(document.body, active, { onMoved: finish });
+    }
+  }
+  function finish() {
+    A.endSession(active);
+    location.href = "receipt.html?done=1";
   }
 
-  // Count the ring up from 0 when the page opens
-  var up = setInterval(function () {
-    if (state.shown >= state.pct) { clearInterval(up); up = null; return; }
-    state.shown += 1;
-    render();
-  }, 16);
-
-  // Live tick: +1 second, +1% every 5 seconds until 80%
-  setInterval(function () {
-    state.secs += 1;
-    if (state.pct < 80 && state.secs % 5 === 0) {
-      state.pct += 1;
-      if (!up) state.shown = state.pct;
-      if (state.pct >= 80 && state.notify && !state.told) {
-        state.told = true;
-        A.toast("Battery reached 80%. Telegram message sent (example)");
-      }
-    }
-    render();
-  }, 1000);
-
   $("notify").addEventListener("change", function () {
-    state.notify = this.checked;
-    A.store.set("notify80", state.notify);
+    A.store.set("notify80", this.checked);
     render();
   });
-
-  $("end").addEventListener("click", function () {
-    var kwh = Math.round((state.pct - START_PCT) * KWH_PER_PCT * 10) / 10;
-    var session = {
-      type: "session", stationId: st.id, connType: conn.type, bay: conn.bay,
-      kwh: kwh, secs: state.secs, from: START_PCT, to: state.pct, startedAt: startedAt, at: Date.now()
-    };
-    A.store.set("lastSession", session);
-    A.addActivity(session);
-    location.href = "receipt.html?done=1";
-  });
+  $("end").addEventListener("click", finish);
 
   render();
+  setInterval(render, 100);
 })();

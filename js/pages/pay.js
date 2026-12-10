@@ -22,6 +22,7 @@
     show("gone-view");
   }
   var apWrap = $("ap-wrap"), apDefined = false, isReady = false;
+  if (A.lang() === "ru") $("apple-pay").setAttribute("locale", "ru-RU");   // Apple's button has Russian, not Uzbek
   function showApplePay() { if (apDefined && isReady) apWrap.classList.remove("hidden"); }
   if (window.customElements) customElements.whenDefined("apple-pay-button").then(function () { apDefined = true; showApplePay(); });
   function ready(amt) {

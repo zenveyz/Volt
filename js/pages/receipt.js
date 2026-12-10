@@ -24,14 +24,20 @@
   }
 
   var st = A.stationById(session.stationId);
-  var time = function (ts) { return new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); };
+  var time = A.clock;
 
   $("headline").textContent = st.name + " · " + C[session.connType].name + " · Bay " + session.bay + " · " + A.when(session.at).split(",")[0];
   if (demo) $("demo-badge").classList.remove("hidden");
-  $("r-kwh").textContent = session.kwh.toFixed(1);
+  $("r-kwh").textContent = A.dec(session.kwh, 1);
   $("r-time").textContent = Math.floor(session.secs / 60) + ":" + String(session.secs % 60).padStart(2, "0");
   $("r-battery").textContent = session.from + "% → " + session.to + "%";
-  $("r-cost").textContent = A.costLabel(session.kwh);
+  // The idle fee (after the free minutes at the bay) is added to the energy.
+  var idleFee = session.idleFee || 0;
+  $("r-cost").textContent = A.config.pricePerKwh ? A.fmt(session.kwh * A.config.pricePerKwh + idleFee) : A.costLabel(session.kwh);
+  if (idleFee) {
+    $("r-idle-row").classList.remove("hidden");
+    $("r-idle").textContent = A.fmt(idleFee) + " so'm · " + session.idleMins + " min";
+  }
   $("r-no").textContent = "R-" + String(session.at).slice(-8);
   $("r-span").textContent = time(session.startedAt || session.at - session.secs * 1000) + " · " + time(session.at);
   $("r-price").textContent = A.priceLabel();
@@ -43,7 +49,7 @@
   $("share").addEventListener("click", function () {
     var text = A.config.brand + " receipt: " + st.name + ", " + session.kwh.toFixed(1) + " kWh, " + $("r-time").textContent;
     if (navigator.share) {
-      navigator.share({ title: "Charging receipt", text: text }).catch(function () {});
+      navigator.share({ title: A.t("Charging receipt"), text: A.t(text) }).catch(function () {});
     } else if (navigator.clipboard) {
       navigator.clipboard.writeText(text).then(function () { A.toast("Receipt summary copied"); }, function () { A.toast(text); });
     } else {

@@ -37,7 +37,7 @@
       if (s.kind === "none") return false;
       if (state.avail && s.kind !== "free") return false;
       if (state.fast && A.maxKw(st) < 100) return false;
-      if (state.q && (st.name + " " + st.district).toLowerCase().indexOf(state.q) === -1) return false;
+      if (state.q && (st.name + " " + st.district + " " + A.t(st.name) + " " + A.t(st.district)).toLowerCase().indexOf(state.q) === -1) return false;
       return true;
     }).sort(function (a, b) { return dist(a) - dist(b); });
   }
