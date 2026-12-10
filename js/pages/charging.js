@@ -37,7 +37,7 @@
     set("pct", shown);
     $("ring").setAttribute("stroke-dasharray", (RING * shown / 100).toFixed(1) + " 767");
     set("pct-label", "Battery at " + shown + " percent");
-    set("sub", c.done ? "Charged to 100%" : "100% in " + c.minsLeft + " min");
+    set("sub", c.stopped ? "Stopped at " + c.pct + "%" : c.done ? "Charged to 100%" : "100% in " + c.minsLeft + " min");
     $("sub").style.color = c.done ? "var(--green-text)" : "var(--muted)";
     set("energy", A.dec(c.kwh, 1));
     set("power", c.power);
@@ -50,7 +50,7 @@
       A.store.set("activeSession", active);
       A.toast("Battery reached 80%. Telegram message sent (example)");
     }
-    if (c.done && shown >= 100 && !done) {
+    if (c.done && shown >= c.pct && !done) {
       done = ChargeDone.open(document.body, active, { onMoved: finish });
     }
   }
@@ -63,7 +63,8 @@
     A.store.set("notify80", this.checked);
     render();
   });
-  $("end").addEventListener("click", finish);
+  // Ending early stops the charger; the car still has to leave the bay (free minutes, then the idle fee).
+  $("end").addEventListener("click", function () { A.stopSession(active); render(); });
 
   render();
   setInterval(render, 100);

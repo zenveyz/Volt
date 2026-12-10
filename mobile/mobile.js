@@ -216,6 +216,7 @@
   function closeSheets() {
     $("station-overlay").classList.add("hidden");
     $("scan-overlay").classList.add("hidden");
+    closeCamera();
   }
 
   /* ---------- Nearby list ---------- */
@@ -536,6 +537,32 @@
     go("#charging/" + st.id);
   });
 
+  /* ---------- QR scanner: the camera button next to the station code (js/qr-scan.js) ----------
+     The QR on a charger holds a link like https://…/mobile/#charging/city (stickers.html prints them),
+     so the phone's own camera app opens the same thing. Plain codes ("city") work too. */
+  var camera = null;
+  function stationFromQr(text) {
+    var t = String(text || "").trim();
+    var m = t.match(/#charging\/([\w-]+)/) || t.match(/[?&]station=([\w-]+)/) || t.match(/^(?:volt:)?([\w-]+)$/i);
+    return m ? findStation(m[1].toLowerCase()) : null;
+  }
+  function closeCamera() {
+    if (!camera) return;
+    var c = camera;
+    camera = null;
+    c.close();
+  }
+  $("cam-open").addEventListener("click", function () {
+    if (!window.QrScan) { A.toast("Couldn't open the camera. Enter the code instead."); return; }
+    closeCamera();
+    camera = QrScan.open($("app"), {
+      match: stationFromQr,
+      onFound: function (st) { $("code").value = ""; go("#charging/" + st.id); },
+      onManual: function () { setTimeout(function () { $("code").focus(); }, 50); },
+      onClose: function () { camera = null; }
+    });
+  });
+
   /* ---------- Live charging (demo session, saved on this phone) ---------- */
   function startSession(id) {
     var st = findStation(id);
@@ -586,7 +613,7 @@
       set("ch-pct", shown);
       $("ch-ring").setAttribute("stroke-dasharray", (RING * shown / 100).toFixed(1) + " 767");
       set("ch-ring-title", "Battery at " + shown + " percent");
-      set("ch-sub", c.done ? "Charged to 100%" : "100% in " + c.minsLeft + " min");
+      set("ch-sub", c.stopped ? "Stopped at " + c.pct + "%" : c.done ? "Charged to 100%" : "100% in " + c.minsLeft + " min");
       $("ch-sub").style.color = c.done ? "var(--green-text)" : "";
       set("ch-energy", A.dec(c.kwh, 1));
       set("ch-power", c.power);
@@ -600,7 +627,7 @@
         A.store.set("activeSession", active);
         A.toast("Battery reached 80%. Telegram message sent (example)");
       }
-      if (c.done && shown >= 100 && !doneScreen) {
+      if (c.done && shown >= c.pct && !doneScreen) {
         doneScreen = ChargeDone.open($("app"), active, { onMoved: finishSession });
       }
     }
@@ -610,7 +637,13 @@
   $("ch-notify").addEventListener("change", function () {
     A.store.set("notify80", this.checked);
   });
-  $("ch-end").addEventListener("click", finishSession);
+  // Ending early stops the charger; the car still has to leave the bay (free minutes, then the idle fee).
+  $("ch-end").addEventListener("click", function () {
+    var active = A.activeSession();
+    if (!active) return;
+    A.stopSession(active);
+    renderCharging(false);
+  });
 
   /* ---------- Wallet ---------- */
   function renderWallet() {

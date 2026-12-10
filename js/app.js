@@ -120,16 +120,19 @@
   }
   function chargeState(active, now) {
     now = now || Date.now();
-    var real = Math.max(0, (now - active.startedAt) / 1000);
+    // "End session" before 100% stops the battery where it is and the free minutes start right then.
+    var until = active.stoppedAt ? Math.min(now, active.stoppedAt) : now;
+    var real = Math.max(0, (until - active.startedAt) / 1000);
     var pct = Math.min(100, Math.floor(DEMO.from + real * DEMO.pctPerSec));
-    var doneAt = active.doneAt || active.startedAt + FILL_SECS * 1000;
-    var done = pct >= 100;
+    var full = active.startedAt + FILL_SECS * 1000;
+    var doneAt = active.doneAt || (active.stoppedAt ? Math.min(active.stoppedAt, full) : full);
+    var done = !!active.stoppedAt || pct >= 100;
     var idle = done ? Math.max(0, (now - doneAt) / 1000) : 0;
     var free = CONFIG.idleFreeMin * 60, over = Math.max(0, idle - free);
     var feeMins = Math.ceil(over / 60);
     var power = done ? 0 : Math.round(active.kw * 0.8 * (pct < 80 ? 1 : 1 - (pct - 80) / 25)) + (Math.floor(real) % 3) - 1;
     return {
-      from: DEMO.from, pct: pct, done: done, doneAt: doneAt,
+      from: DEMO.from, pct: pct, done: done, doneAt: doneAt, stopped: done && pct < 100,
       kwh: (pct - DEMO.from) * DEMO.kwhPerPct,
       secs: Math.round(Math.min(real, FILL_SECS) * DEMO.lapse),                     // shown duration
       minsLeft: Math.max(1, Math.ceil((100 - pct) / DEMO.pctPerSec * DEMO.lapse / 60)),
@@ -145,6 +148,14 @@
     if (typeof active.told !== "object" || !active.told) active.told = {};
     var c = chargeState(active);
     if (c.done && c.over > 3600) { store.set("activeSession", null); return null; }
+    return active;
+  }
+  // "End session": the charger stops now. The car still has to leave the bay, so the free time starts.
+  function stopSession(active) {
+    if (!active.stoppedAt && !chargeState(active).done) {
+      active.stoppedAt = Date.now();
+      store.set("activeSession", active);
+    }
     return active;
   }
   // Ends it: the receipt gets the energy, the shown duration and any idle fee.
@@ -445,7 +456,7 @@
     maxKw: maxKw, status: status, colors: COLORS, priceLabel: priceLabel, costLabel: costLabel,
     balance: balance, addBalance: addBalance, activity: activity, addActivity: addActivity, when: when, clock: clock, dec: dec,
     lang: lang, t: function (text) { return window.I18N ? I18N.t(text) : text; },
-    newSession: newSession, chargeState: chargeState, activeSession: activeSession, endSession: endSession,
+    newSession: newSession, chargeState: chargeState, activeSession: activeSession, stopSession: stopSession, endSession: endSession,
     toast: toast, addTiles: addTiles, checkedText: checkedText,
     online: online, api: api, report: report, refreshStations: refreshStations, clientId: clientId
   };

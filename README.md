@@ -77,6 +77,10 @@ Every page also gets live stations through `/js/data.js`, which the server build
 The mobile map is a vector map from [OpenFreeMap](https://openfreemap.org) (free, no key), drawn with
 MapLibre GL JS 5. Profile → Appearance switches between a light and a dark look (or follows the phone).
 
+Start charging → Scan opens the phone's camera and reads the QR code on a charger (`js/qr-scan.js`: the browser's own
+BarcodeDetector where it has one, otherwise the jsQR library). The camera needs an https:// address, which GitHub Pages has.
+To try it, open `stickers.html` on a computer and scan a code with the phone.
+
 Both use the same shared code (`js/app.js`) and the same server. On a phone, the full website
 shows a bar that offers the mobile version. Some mobile buttons (Navigate, Reserve, Top up, Receipts, Add a car, Help)
 still open the full-website pages, which also work on phones. When you get there from the mobile website, their
@@ -101,7 +105,7 @@ Uzbek is written in the Latin alphabet (oʻ, gʻ).
 |---|---|
 | `index.html` | Landing page |
 | `map.html` | Real map of Tashkent, station list, filters, search, station details, driver reports |
-| `charging.html` | Charging session: fills to 100% in about 15 seconds (a sped-up demo), then "Charging complete" with the free-time countdown and idle fee |
+| `charging.html` | Charging session: fills to 100% in about 15 seconds (a sped-up demo), then "Charging complete" with the free-time countdown and idle fee. "End session" earlier stops it there and shows the same screen ("Charging stopped") |
 | `account.html` | Wallet, activity, car, settings |
 | `reserve.html` | Hold a connector for 15 min, or join the queue |
 | `route.html` | Route preview + "Open in Yandex Maps / Google Maps" |
@@ -112,6 +116,7 @@ Uzbek is written in the Latin alphabet (oʻ, gʻ).
 | `help.html` | Searchable FAQ + notification settings |
 | `telegram.html` | Telegram Mini App page with an animated chat preview |
 | `partner.html` | Form for charging-station owners |
+| `stickers.html` | Printable QR codes, one per station, to stick on chargers (each opens `mobile/#charging/<id>`) |
 
 ## Things to change first
 

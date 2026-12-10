@@ -1,5 +1,6 @@
 /* ==========================================================
-   "Charging complete" screen, shown when the battery is full.
+   "Charging complete" screen, shown when the battery is full
+   (or "Charging stopped" when the driver ends the session earlier).
    The driver has APP.config.idleFreeMin free minutes to move the car,
    then every started minute costs APP.config.idleFeePerMin so'm.
    Used by charging.html and the mobile website (mobile/index.html).
@@ -48,9 +49,10 @@
     var $ = function (name) { return el.querySelector("[data-" + name + "]"); };
 
     var c0 = A.chargeState(active);
-    $("sum").textContent = c0.kwh.toFixed(1) + " kWh · " + c0.from + "% → 100% · " + Math.round(c0.secs / 60) + " min";
+    $("sum").textContent = c0.kwh.toFixed(1) + " kWh · " + c0.from + "% → " + c0.pct + "% · " + Math.max(1, Math.round(c0.secs / 60)) + " min";
+    if (c0.stopped) el.querySelector("#cd-title").textContent = "Charging stopped";
 
-    if (!active.told.done) {
+    if (!active.told.done && !c0.stopped) {
       active.told.done = true;
       A.store.set("activeSession", active);
       A.toast("Charging complete. Telegram message sent (example)");

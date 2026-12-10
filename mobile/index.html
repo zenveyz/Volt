@@ -22,9 +22,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.1/maplibre-gl.css">
-  <link rel="stylesheet" href="mobile.css?v=10">
+  <link rel="stylesheet" href="mobile.css?v=11">
   <link rel="stylesheet" href="../css/charge-done.css?v=2">
-  <script src="../js/translations.js?v=4"></script>
+  <script src="../js/translations.js?v=6"></script>
   <script src="../js/i18n.js?v=3"></script>
 </head>
 <body data-mobile>
@@ -215,8 +215,14 @@
       <form class="panel" id="scan-form" role="dialog" aria-modal="true" aria-labelledby="scan-title" novalidate>
         <div class="grab"></div>
         <h2 class="panel-title" id="scan-title">Start charging</h2>
-        <p class="t-sub">Enter the code printed on the charger. Camera scanning comes with the phone app.</p>
-        <label class="field"><span>Station code</span><input id="code" type="text" autocomplete="off" autocapitalize="none" placeholder="e.g. city" enterkeyhint="go"></label>
+        <p class="t-sub">Scan the QR code on the charger, or enter the code printed under it.</p>
+        <div class="code-row">
+          <label class="field"><span>Station code</span><input id="code" type="text" autocomplete="off" autocapitalize="none" placeholder="e.g. city" enterkeyhint="go"></label>
+          <button class="cam-btn" type="button" id="cam-open" aria-label="Scan the QR code with the camera">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M8 12h8"/></svg>
+            <span>Scan</span>
+          </button>
+        </div>
         <div class="code-chips" id="code-chips"></div>
         <button class="btn btn-dark lg block" type="submit">Start charging</button>
       </form>
@@ -249,8 +255,9 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.1/maplibre-gl.js"></script>
   <script src="../js/data.js?v=6"></script>
-  <script src="../js/app.js?v=11"></script>
-  <script src="../js/charge-done.js?v=2"></script>
-  <script src="mobile.js?v=15"></script>
+  <script src="../js/app.js?v=12"></script>
+  <script src="../js/charge-done.js?v=3"></script>
+  <script src="../js/qr-scan.js?v=1"></script>
+  <script src="mobile.js?v=17"></script>
 </body>
 </html>
