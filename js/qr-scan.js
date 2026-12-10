@@ -108,7 +108,8 @@
       if (result) {
         done = true;
         el.classList.add("is-found");
-        if (navigator.vibrate) navigator.vibrate(40);
+        var tapped = !navigator.userActivation || navigator.userActivation.hasBeenActive;   // browsers only buzz after a tap
+        if (navigator.vibrate && tapped) navigator.vibrate(40);
         setTimeout(function () { close(); if (opts.onFound) opts.onFound(result); }, 380);
         return;
       }

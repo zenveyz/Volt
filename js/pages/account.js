@@ -39,6 +39,6 @@
     return '<a class="item" href="receipt.html?i=' + i + '">' +
       '<span class="tile round green">' + A.icon.bolt("#15A05A", 18) + "</span>" +
       '<span class="grow"><span class="t-title">' + A.esc(st.name) + '</span><span class="t-sub">' + A.when(e.at) + " · " + e.kwh.toFixed(1) + " kWh</span></span>" +
-      '<span class="t-title">−' + A.costLabel(e.kwh) + "</span></a>";
+      '<span class="t-title">−' + A.sessionCostLabel(e) + "</span></a>";
   }).join("");
 })();

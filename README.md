@@ -123,7 +123,8 @@ Uzbek is written in the Latin alphabet (oʻ, gʻ).
 All in **`js/app.js`**, at the top:
 
 - `brand` sets the product name on every page. It is currently **"Volt"**. Check that the name is free to register as a trademark in Uzbekistan before you launch.
-- `pricePerKwh` is your price in so'm. Until you set it, pages show `[price]` and `[cost]`.
+- `pricePerKwh` is your price in so'm per kWh (now 900). Set it to `null` and pages show `[price]` and `[cost]` instead.
+  When a session ends, the energy and any idle fee are taken from the wallet balance.
 - `idleFreeMin` and `idleFeePerMin`: after charging, the driver has 10 free minutes to move the car, then pays 5 000 so'm for each started minute.
   The "Charging complete" screen (`js/charge-done.js`) counts this down; its "Skip to the end of the free time (demo)" link jumps to the last 5 seconds for a demo.
 - `telegramBot` is your bot's username. Until you set it, the Telegram button only shows a message.

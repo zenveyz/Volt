@@ -10,7 +10,7 @@
   /* ---------- Settings you will want to change ---------- */
   var CONFIG = {
     brand: "Volt",         // Product name. Change it here and every page updates.
-    pricePerKwh: null,     // Price in so'm per kWh, e.g. 2500. null shows "[price]".
+    pricePerKwh: 900,      // Price in so'm per kWh. null shows "[price]" and "[cost]" instead.
     telegramBot: "",       // Your bot username without @, e.g. "my_ev_bot". Empty = example only.
     defaultHere: { lat: 41.3111, lng: 69.2797, label: "Amir Temur Square" }, // used until the user shares location
     defaultCar: { brand: "BYD", model: "Song Plus", conns: ["gbt", "type2"] },
@@ -105,6 +105,9 @@
   function maxKw(st) { return Math.max.apply(null, st.connectors.map(function (c) { return c.kw; })); }
   function priceLabel() { return CONFIG.pricePerKwh ? fmt(CONFIG.pricePerKwh) : "[price]"; }
   function costLabel(kwh) { return CONFIG.pricePerKwh ? fmt(kwh * CONFIG.pricePerKwh) : "[cost]"; }
+  // What a finished session cost: the energy plus any idle fee. null while there is no price.
+  function sessionCost(e) { return CONFIG.pricePerKwh ? Math.round(e.kwh * CONFIG.pricePerKwh) + (e.idleFee || 0) : null; }
+  function sessionCostLabel(e) { var c = sessionCost(e); return c === null ? "[cost]" : fmt(c); }
 
   /* ---------- Demo charging session (charging.html and the mobile website) ----------
      Like a time-lapse: the battery fills from 30% to 100% in 14 seconds and each real second shows
@@ -167,6 +170,8 @@
       idleFee: c.fee, idleMins: c.feeMins,
       startedAt: now - Math.max(1, c.secs) * 1000, at: now
     };
+    var total = sessionCost(session);
+    if (total) addBalance(-total);                    // paid from the wallet when the session ends
     store.set("lastSession", session);
     addActivity(session);
     store.set("activeSession", null);
@@ -453,7 +458,7 @@
   window.APP = {
     config: CONFIG, store: store, icon: icon, esc: esc, fmt: fmt, qs: qs, km: km, timeAgo: timeAgo,
     distanceKm: distanceKm, here: here, car: car, carLabel: carLabel, stationById: stationById,
-    maxKw: maxKw, status: status, colors: COLORS, priceLabel: priceLabel, costLabel: costLabel,
+    maxKw: maxKw, status: status, colors: COLORS, priceLabel: priceLabel, costLabel: costLabel, sessionCost: sessionCost, sessionCostLabel: sessionCostLabel,
     balance: balance, addBalance: addBalance, activity: activity, addActivity: addActivity, when: when, clock: clock, dec: dec,
     lang: lang, t: function (text) { return window.I18N ? I18N.t(text) : text; },
     newSession: newSession, chargeState: chargeState, activeSession: activeSession, stopSession: stopSession, endSession: endSession,

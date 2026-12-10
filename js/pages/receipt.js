@@ -33,7 +33,7 @@
   $("r-battery").textContent = session.from + "% → " + session.to + "%";
   // The idle fee (after the free minutes at the bay) is added to the energy.
   var idleFee = session.idleFee || 0;
-  $("r-cost").textContent = A.config.pricePerKwh ? A.fmt(session.kwh * A.config.pricePerKwh + idleFee) : A.costLabel(session.kwh);
+  $("r-cost").textContent = A.sessionCostLabel(session);
   if (idleFee) {
     $("r-idle-row").classList.remove("hidden");
     $("r-idle").textContent = A.fmt(idleFee) + " so'm · " + session.idleMins + " min";
@@ -83,6 +83,6 @@
   $("past").innerHTML = past.length ? past.slice(0, 6).map(function (p) {
     var s = A.stationById(p.e.stationId);
     return '<a class="item" href="receipt.html?i=' + p.i + '"><span class="grow"><span class="t-title">' + A.esc(s.name) + '</span><span class="t-sub">' + A.when(p.e.at) + " · " + p.e.kwh.toFixed(1) + " kWh</span></span>" +
-      '<span class="t-title" style="font-size:14px">−' + A.costLabel(p.e.kwh) + "</span></a>";
+      '<span class="t-title" style="font-size:14px">−' + A.sessionCostLabel(p.e) + "</span></a>";
   }).join("") : '<div class="empty" style="margin:8px 0"><span class="t-sub">Your sessions will show up here.</span><a class="btn btn-dark sm" href="map.html">Find a charger</a></div>';
 })();
