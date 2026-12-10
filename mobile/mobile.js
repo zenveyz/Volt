@@ -29,10 +29,10 @@
   var ICON = {
     nav: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m3 11 18-8-8 18-2-8-8-2z"/></svg>',
     clock: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>',
-    close: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1D1D1F" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>'
+    close: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>'
   };
   function heart(on) {
-    return '<svg width="16" height="16" viewBox="0 0 24 24" fill="' + (on ? "#E5484D" : "none") + '" stroke="' + (on ? "#E5484D" : "#1D1D1F") + '" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>';
+    return '<svg width="16" height="16" viewBox="0 0 24 24" fill="' + (on ? "#E5484D" : "none") + '" stroke="' + (on ? "#E5484D" : "currentColor") + '" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>';
   }
   function checkIcon(fresh) {
     return '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="' + (fresh ? "#15A05A" : "#A1A1A6") + '"/><path d="m7.5 12.5 3 3 6-6.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -73,52 +73,89 @@
     });
     currentView = name;
     moveBubble(name);
-    if (name === "map" && map) setTimeout(function () { map.invalidateSize(); }, 60);
+    if (name === "map" && map) setTimeout(function () { map.resize(); }, 60);
   }
 
-  /* ---------- Glass tab bar: bubble + lens ---------- */
+  /* ---------- Glass tab bar: draggable pill ----------
+     The white pill behind the active tab is moved by three springs: x (position), w (width) and
+     g (0 = resting, 1 = held: a little bigger). Springs overshoot and settle, so it wobbles like a drop,
+     and it stretches along the motion when it moves fast. Drag it along the bar to switch tabs. */
   var bubble = $("tab-bubble");
   var tabbar = document.querySelector(".tabbar");
   var tabs = Array.prototype.slice.call(document.querySelectorAll(".tabbar [data-tab]"));
-  var lensTimer = null, lastTab = null, drag = null, skipClick = false;
-  var LENS_GROW = 10;                                   // the lens is this much wider on each side
+  var settleTimer = null, lastTab = null, drag = null, skipClick = false;
+  var GROW = 5;                                         // a held pill is this much bigger on each side
+  var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var SPRING = calm
+    ? { x: [900, 60], w: [900, 60], g: [900, 60] }      // reduced motion: quick, no bounce
+    : { x: [380, 24], w: [520, 26], g: [330, 21] };     // [stiffness, damping]: a little overshoot = liquid
+  var SP = { x: { p: 0, v: 0, t: 0 }, w: { p: 0, v: 0, t: 0 }, g: { p: 0, v: 0, t: 0 } };
+  var raf = 0, lastT = 0;
 
-  function placeBubble(x, w) {
-    bubble.style.width = w + "px";
-    bubble.style.transform = "translateX(" + x + "px)";
+  function render() {
+    var grow = GROW * SP.g.p;
+    var stretch = Math.min(Math.abs(SP.x.v) / 4000, 0.2);    // fast moves pull the drop longer and thinner
+    bubble.style.width = Math.max(24, SP.w.p + grow * 2) + "px";
+    bubble.style.top = bubble.style.bottom = (6 - grow * 0.6) + "px";
+    bubble.style.transform = "translate3d(" + (SP.x.p - grow) + "px,0,0) scale(" + (1 + stretch) + "," + (1 - stretch * 0.6) + ")";
   }
-  function markUnderLens(link) {
-    tabs.forEach(function (t) { t.classList.toggle("under-lens", t === link); });
+  function step(dt) {
+    ["x", "w", "g"].forEach(function (k) {
+      var s = SP[k], kd = SPRING[k];
+      s.v += (kd[0] * (s.t - s.p) - kd[1] * s.v) * dt;  // spring pull minus friction
+      s.p += s.v * dt;
+    });
   }
-  function settle() {                                   // lens → calm pill on the active tab
-    bubble.classList.remove("lens", "dragging");
-    markUnderLens(null);
-    var link = document.querySelector('.tabbar [data-tab="' + currentView + '"]');
-    if (link) placeBubble(link.offsetLeft, link.offsetWidth);
+  function resting() {
+    return Math.abs(SP.x.t - SP.x.p) < 0.3 && Math.abs(SP.x.v) < 4 &&
+      Math.abs(SP.w.t - SP.w.p) < 0.3 && Math.abs(SP.w.v) < 4 &&
+      Math.abs(SP.g.t - SP.g.p) < 0.003 && Math.abs(SP.g.v) < 0.02;
   }
-  // Moves the bubble to a tab. When it travels to a new tab it turns into a lens on the way, like iOS.
+  function snap() { ["x", "w", "g"].forEach(function (k) { SP[k].p = SP[k].t; SP[k].v = 0; }); render(); }
+  function frame(now) {
+    var dt = Math.min(0.05, (now - lastT) / 1000 || 0.016);
+    lastT = now;
+    for (var n = Math.ceil(dt / 0.004), i = 0; i < n; i++) step(dt / n);   // small steps keep it stable
+    if (resting() && !drag) { snap(); raf = 0; return; }
+    render();
+    raf = requestAnimationFrame(frame);
+  }
+  function kick() {
+    if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(frame); }
+  }
+  function aim(x, w, g) { SP.x.t = x; SP.w.t = w; SP.g.t = g; kick(); }
+
+  function pillOn(link, g) { aim(link.offsetLeft, link.offsetWidth, g || 0); }
+  function activeLink() { return document.querySelector('.tabbar [data-tab="' + currentView + '"]'); }
+  function markUnder(link) { tabs.forEach(function (t) { t.classList.toggle("under", t === link); }); }
+  function settle() {                                   // back to a calm pill on the active tab
+    bubble.classList.remove("held");
+    markUnder(null);
+    var link = activeLink();
+    if (link) pillOn(link);
+  }
+  // Moves the pill to a tab. On the way to a new tab it puffs up a little, then calms down.
   function moveBubble(name) {
-    var link = document.querySelector('.tabbar [data-tab="' + name + '"]');
     if (!bubble) return;
+    var link = document.querySelector('.tabbar [data-tab="' + name + '"]');
     if (!link) { bubble.classList.add("off"); return; }
     bubble.classList.remove("off");
-    var first = bubble.classList.contains("instant");
-    var travel = !first && lastTab && lastTab !== name && !drag;
+    var first = lastTab === null;
+    var travel = !first && lastTab !== name;
     lastTab = name;
-    clearTimeout(lensTimer);
+    if (drag) return;                                   // the finger is in charge
+    clearTimeout(settleTimer);
+    if (first) { pillOn(link); snap(); return; }        // first placement: no slide
     if (travel) {
-      bubble.classList.add("lens");
-      markUnderLens(link);
-      placeBubble(link.offsetLeft - LENS_GROW, link.offsetWidth + LENS_GROW * 2);
-      lensTimer = setTimeout(settle, 450);
-    } else if (!drag) {
-      placeBubble(link.offsetLeft, link.offsetWidth);
-    }
-    if (first) {                                        // first placement: no slide, then turn animation on
-      requestAnimationFrame(function () { requestAnimationFrame(function () { bubble.classList.remove("instant"); }); });
+      pillOn(link, 1);
+      settleTimer = setTimeout(settle, 260);
+    } else {
+      pillOn(link);
     }
   }
-  window.addEventListener("resize", function () { if (currentView) moveBubble(currentView); });
+  window.addEventListener("resize", function () {
+    if (currentView && bubble && !drag) { settle(); snap(); }
+  });
 
   function nearestTab(clientX) {
     var best = null, bestD = Infinity;
@@ -128,19 +165,22 @@
     });
     return best;
   }
-  function followFinger(clientX) {                      // the lens sits under the finger
+  function followFinger(clientX) {                      // the pill chases the finger on a spring
     var bar = tabbar.getBoundingClientRect();
-    var w = tabs[0].offsetWidth + LENS_GROW * 2;
+    var w = tabs[0].offsetWidth;
     var x = clientX - bar.left - tabbar.clientLeft - w / 2;
-    placeBubble(Math.max(-LENS_GROW, Math.min(tabbar.clientWidth - w + LENS_GROW, x)), w);
-    markUnderLens(nearestTab(clientX));
+    var lo = tabs[0].offsetLeft, hi = tabs[tabs.length - 1].offsetLeft;
+    if (x < lo) x = lo - Math.sqrt(lo - x) * 2;         // past the ends it resists, like a rubber band
+    if (x > hi) x = hi + Math.sqrt(x - hi) * 2;
+    aim(x, w, 1);
+    markUnder(nearestTab(clientX));
   }
   if (bubble && tabbar) {
     tabbar.addEventListener("pointerdown", function (e) {
       if (e.button > 0 || !e.target.closest("[data-tab]")) return;   // the center scan button keeps working normally
-      clearTimeout(lensTimer);
+      clearTimeout(settleTimer);
       drag = { id: e.pointerId, startX: e.clientX, moved: false };
-      bubble.classList.add("lens", "dragging");
+      bubble.classList.add("held");
       followFinger(e.clientX);
     });
     tabbar.addEventListener("pointermove", function (e) {
@@ -155,17 +195,18 @@
       if (!drag || e.pointerId !== drag.id) return;
       var moved = drag.moved;
       drag = null;
-      bubble.classList.remove("dragging");
       if (moved && e.type === "pointerup") {
         var link = nearestTab(e.clientX);
         skipClick = true;                                // the click after a slide must not open another tab
         setTimeout(function () { skipClick = false; }, 400);
-        if (link && link.getAttribute("href") !== location.hash) {
-          lastTab = link.dataset.tab;                    // already there: settle instead of travelling again
-          location.hash = link.getAttribute("href");
+        if (link) {
+          pillOn(link, 1);                               // glide onto the tab, then calm down
+          settleTimer = setTimeout(settle, 220);
+          if (link.getAttribute("href") !== location.hash) location.hash = link.getAttribute("href");
+          return;
         }
       }
-      lensTimer = setTimeout(settle, moved ? 380 : 200);
+      settleTimer = setTimeout(settle, 160);
     };
     tabbar.addEventListener("pointerup", endDrag);
     tabbar.addEventListener("pointercancel", endDrag);
@@ -181,66 +222,204 @@
   /* ---------- Nearby list ---------- */
   function renderList() {
     var items = visible();
-    $("count").textContent = items.length + (items.length === 1 ? " fits your car" : " fit your car");
+    var freeNow = items.filter(function (st) { return A.status(st, car).kind === "free"; }).length;
+    $("count").innerHTML = '<span class="free-dot"></span>' + freeNow + " free now · " + items.length + (items.length === 1 ? " fits" : " fit") + " your car";
     if (!items.length) {
       $("list").innerHTML = '<div class="empty"><strong>No stations match</strong><span class="t-sub">Try another search or clear the filters.</span>' +
         '<button type="button" class="btn btn-dark sm" data-clear>Clear filters</button></div>';
       return;
     }
     $("list").innerHTML = items.map(function (st) {
-      var s = A.status(st, car), col = A.colors[s.kind];
+      var s = A.status(st, car);
+      var pill = s.kind === "free" ? "free" : s.kind === "busy" ? "busy" : "off";
       return '<a class="st-row" href="#station/' + st.id + '">' +
-        '<span class="tile ' + col.tile + '">' + A.icon.bolt(col.pin, 18) + "</span>" +
+        '<span class="kw-tile k-' + s.kind + '"><strong>' + A.maxKw(st) + "</strong>kW</span>" +
         '<span class="grow"><span class="t-title">' + A.esc(st.name) + "</span>" +
-          '<span class="t-sub">' + A.km(dist(st)) + " km · " + A.maxKw(st) + " kW · " + types(st) + "</span>" +
+          '<span class="t-sub">' + A.km(dist(st)) + " km · " + types(st) + "</span>" +
           (s.warn ? '<span class="t-sub warn">Drivers report a problem</span>' : "") + "</span>" +
-        '<span class="st-status" style="color:' + col.text + '">' + s.label + "</span></a>";
+        '<span class="pill ' + pill + '">' + s.label + "</span></a>";
     }).join("");
   }
 
-  /* ---------- Map ---------- */
-  function pinHTML(st, on) {
-    var s = A.status(st, car), col = A.colors[s.kind];
-    return '<div class="pin-wrap' + (on ? " sel" : "") + '"' + (s.kind === "none" ? ' style="opacity:.55"' : "") + ">" +
-      (on ? '<span class="pin-ring" style="background:' + col.pin + '"></span>' : "") +
-      '<span class="pin" style="background:' + col.pin + '">' + A.icon.bolt("#fff", on ? 20 : 14) + "</span></div>";
+  /* ---------- Map ----------
+     Vector map from OpenFreeMap (free, no key), drawn by MapLibre. Both themes use the detailed
+     "Liberty" style, recoloured with our own palette ("Apple Maps" look): warm and colourful by day,
+     blue-graphite at night, so parks, water and main roads stay visible in the dark too.
+     Switching the theme repaints the map in place. Pins are HTML: a pill with power and a status dot. */
+  var MAP_STYLE = "https://tiles.openfreemap.org/styles/liberty";
+  var PALETTE = {
+    light: {
+      land: "#F2EFE9", resid: "#ECE7DF", park: "#CDE6B8", parkLine: "#B9DBA0", wood: "#C4E0AE",
+      ice: "#E6EEF0", pitch: "#D6E8C6", hospital: "#F6E1E1", school: "#EFEBD9", sand: "#F2EAC9",
+      aeroway: "#E6E2DA", runway: "#F7F5F1", water: "#A8D3F0",
+      minor: "#FFFFFF", minorCasing: "#DCD6CC", path: "#FFFFFF", secondary: "#FFF3C4", major: "#FFE08A",
+      motorway: "#FFC970", majorCasing: "#E3B65E", rail: "#C9C4BB",
+      bldg: "#E4DFD6", bldgLine: "#D6D0C5", boundary: "#A9A49A",
+      waterLabel: "#3D6E9C", poiText: "#6B6A64", roadLabel: "#6B6A64", placeLabel: "#2E2D2A", transit: "#2E5A80",
+      halo: "#FFFFFF", relief: 1, shield: 1, pattern: 1
+    },
+    dark: {
+      land: "#1E2230", resid: "#222738", park: "#1F3B2C", parkLine: "#24432F", wood: "#1E3828",
+      ice: "#2A3140", pitch: "#223D2E", hospital: "#33242B", school: "#2A2A33", sand: "#2F2C25",
+      aeroway: "#262B3A", runway: "#313748", water: "#0F2D4A",
+      minor: "#343B4D", minorCasing: "#1A1E2B", path: "#2C3242", secondary: "#4B5062", major: "#6E5B32",
+      motorway: "#8A6B32", majorCasing: "#3D331F", rail: "#3A4152",
+      bldg: "#2A3042", bldgLine: "#232838", boundary: "#4A5268",
+      waterLabel: "#6E9BC8", poiText: "#8F98AA", roadLabel: "#A3ABBA", placeLabel: "#E3E7EF", transit: "#7FA8D9",
+      halo: "#1E2230", relief: 0.25, shield: 0.6, pattern: 0.08
+    }
+  };
+  var styleReady = false;
+  // Which colours one layer of the Liberty style gets from the palette (null = leave it as it is).
+  function paintFor(l, c) {
+    var id = l.id, v;
+    if (l.type === "background") return { "background-color": c.land };
+    if (l.type === "raster") return { "raster-opacity": c.relief };
+    if (l.type === "fill-extrusion") return { "fill-extrusion-color": c.bldg };
+    if (l.type === "symbol") {
+      if (/shield/.test(id)) return { "icon-opacity": c.shield, "text-opacity": c.shield };   // road number signs: dimmer at night
+      if (/arrow/.test(id)) return null;
+      v = /^water/.test(id) ? c.waterLabel : /^label_/.test(id) ? c.placeLabel : /^highway-name/.test(id) ? c.roadLabel :
+        /transit/.test(id) ? c.transit : c.poiText;
+      return { "text-color": v, "text-halo-color": c.halo };
+    }
+    if (l.type === "fill") {
+      if (id === "water") return { "fill-color": c.water };
+      if (id === "building") return { "fill-color": c.bldg, "fill-outline-color": c.bldgLine };
+      if (id === "park") return { "fill-color": c.park, "fill-outline-color": c.parkLine };
+      v = {
+        landuse_residential: c.resid, landcover_wood: c.wood, landcover_grass: c.park, landcover_ice: c.ice,
+        landuse_pitch: c.pitch, landuse_track: c.pitch, landuse_cemetery: c.pitch, landuse_hospital: c.hospital,
+        landuse_school: c.school, landcover_sand: c.sand, aeroway_fill: c.aeroway
+      }[id];
+      if (v) return { "fill-color": v };
+      return l.paint && l.paint["fill-pattern"] ? { "fill-opacity": c.pattern } : null;   // hatched areas: faint at night
+    }
+    if (l.type === "line") {
+      if (/^waterway/.test(id)) v = c.water;
+      else if (id === "park_outline") v = c.parkLine;
+      else if (/^aeroway/.test(id)) v = c.runway;
+      else if (/^boundary/.test(id)) v = c.boundary;
+      else if (/rail/.test(id)) v = c.rail;
+      else if (/_casing$/.test(id)) v = /service_track|street|minor|path/.test(id) ? c.minorCasing : c.majorCasing;
+      else if (/path_pedestrian/.test(id)) v = c.path;
+      else if (/motorway/.test(id)) v = c.motorway;
+      else if (/trunk_primary/.test(id)) v = c.major;
+      else if (/secondary_tertiary|_link$/.test(id)) v = c.secondary;
+      else if (/minor|street|service_track/.test(id)) v = c.minor;
+      return v ? { "line-color": v } : null;
+    }
+    return null;
   }
-  function pinIcon(st, on) {
-    return L.divIcon({ className: "", html: pinHTML(st, on), iconSize: [48, 48], iconAnchor: [24, 24] });
+  function paintMap() {
+    if (!map || !styleReady) return;
+    var c = PALETTE[isDark() ? "dark" : "light"];
+    map.getStyle().layers.forEach(function (l) {
+      var p = paintFor(l, c);
+      if (!p) return;
+      Object.keys(p).forEach(function (k) {
+        try { map.setPaintProperty(l.id, k, p[k]); } catch (err) { /* a layer the style changed: skip it */ }
+      });
+    });
+  }
+  function pinHTML(st, on) {
+    var s = A.status(st, car);
+    if (s.kind === "none") return '<span class="mpin-dot" title="' + A.esc(st.name) + '"></span>';   // doesn't fit: small grey dot
+    return '<span class="mpin-pill">' + (on ? A.icon.bolt("currentColor", 12) : '<span class="d"></span>') +
+      A.maxKw(st) + " kW</span><span class=\"mpin-tail\"></span>";
   }
   function renderPins() {
     if (!map) return;
     S.forEach(function (st) {
-      var on = st.id === selected;
-      if (!markers[st.id]) {
-        markers[st.id] = L.marker([st.lat, st.lng], { icon: pinIcon(st, on), title: st.name })
-          .addTo(map)
-          .on("click", function () { go("#station/" + st.id); });
-      } else {
-        markers[st.id].setIcon(pinIcon(st, on));
+      var on = st.id === selected, kind = A.status(st, car).kind;
+      var m = markers[st.id];
+      if (!m) {
+        var el = document.createElement("button");
+        el.type = "button";
+        el.addEventListener("click", function (e) { e.stopPropagation(); go("#station/" + st.id); });
+        m = markers[st.id] = new maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat([st.lng, st.lat]).addTo(map);
       }
-      markers[st.id].setZIndexOffset(on ? 1000 : 0);
+      var node = m.getElement();                        // keep MapLibre's own marker classes
+      node.classList.remove("k-free", "k-busy", "k-off", "k-none", "sel");
+      node.classList.add("mpin", "k-" + kind);
+      if (on) node.classList.add("sel");
+      node.setAttribute("aria-label", st.name + ", " + A.status(st, car).label);
+      node.innerHTML = pinHTML(st, on);
+      node.style.zIndex = on ? 3 : kind === "none" ? 1 : 2;
     });
   }
+  function isDark() { return document.documentElement.getAttribute("data-theme") === "dark"; }
+  function sheetPx() { return $("sheet").offsetHeight; }
   function initMap() {
-    if (!window.L) { $("map-fallback").classList.remove("hidden"); return; }
-    map = L.map("map", { zoomControl: false, maxZoom: A.config.mapTiles.maxZoom }).setView([41.30, 69.27], 12);
-    A.addTiles(map);
-    me = L.marker([here.lat, here.lng], {
-      icon: L.divIcon({ className: "", html: '<div class="me"><i></i><i></i></div>', iconSize: [20, 20], iconAnchor: [10, 10] }),
-      interactive: false, keyboard: false
-    }).addTo(map);
+    if (!window.maplibregl) { $("map-fallback").classList.remove("hidden"); return; }
+    try {
+      map = new maplibregl.Map({
+        container: "map",
+        style: MAP_STYLE,
+        center: [here.lng, here.lat],
+        zoom: 11.5,
+        minZoom: 9,
+        maxZoom: 18,
+        attributionControl: false,
+        dragRotate: false,
+        pitchWithRotate: false
+      });
+    } catch (err) {                                     // no WebGL: the list still works
+      map = null;
+      $("map-fallback").classList.remove("hidden");
+      return;
+    }
+    map.touchZoomRotate.disableRotation();
+    map.on("style.load", function () { styleReady = true; paintMap(); });   // our colours before the first tiles show
+    map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-left");
+    map.once("load", function () {                      // map credits stay behind the small (i) button until tapped
+      var attrib = map.getContainer().querySelector(".maplibregl-ctrl-attrib");
+      if (attrib) attrib.classList.remove("maplibregl-compact-show");
+    });
+    var meEl = document.createElement("div");
+    meEl.className = "me";
+    meEl.innerHTML = "<i></i><i></i>";
+    me = new maplibregl.Marker({ element: meEl }).setLngLat([here.lng, here.lat]).addTo(map);
     renderPins();
-    var pts = S.map(function (st) { return [st.lat, st.lng]; });
-    pts.push([here.lat, here.lng]);
-    map.fitBounds(pts, { paddingTopLeft: [30, 130], paddingBottomRight: [30, 40] });
+    var b = new maplibregl.LngLatBounds([here.lng, here.lat], [here.lng, here.lat]);
+    S.forEach(function (st) { b.extend([st.lng, st.lat]); });
+    map.fitBounds(b, { padding: { top: 150, bottom: sheetPx() + 30, left: 40, right: 40 }, duration: 0, maxZoom: 14 });
   }
-  // Moves the map so a station sits in the visible part above the bottom sheet.
+  function setMapTheme() { paintMap(); }               // light/dark changed: repaint the same map
+  // Moves the map so a station sits in the visible part above the station panel.
   function focusStation(st) {
     if (!map) return;
-    var zoom = Math.max(map.getZoom(), 13);
-    var point = map.project([st.lat, st.lng], zoom).add([0, map.getSize().y * 0.25]);
-    map.flyTo(map.unproject(point, zoom), zoom, { duration: 0.7 });
+    map.flyTo({
+      center: [st.lng, st.lat],
+      zoom: Math.max(map.getZoom(), 13.5),
+      offset: [0, -map.getContainer().clientHeight * 0.25],
+      duration: 700
+    });
+  }
+
+  /* ---------- Appearance: light, dark or follow the phone ---------- */
+  var darkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  function applyTheme() {
+    var pref = A.store.get("theme", "light");
+    var dark = pref === "dark" || (pref === "auto" && darkQuery && darkQuery.matches);
+    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", dark ? "#000000" : "#F5F5F7");
+    document.querySelectorAll("#theme-switch [data-theme-opt]").forEach(function (b) {
+      b.setAttribute("aria-checked", String(b.dataset.themeOpt === pref));
+    });
+    setMapTheme();
+  }
+  $("theme-switch").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-theme-opt]");
+    if (!b) return;
+    A.store.set("theme", b.dataset.themeOpt);
+    applyTheme();
+  });
+  if (darkQuery) {
+    var onSystemChange = function () { if (A.store.get("theme", "light") === "auto") applyTheme(); };
+    if (darkQuery.addEventListener) darkQuery.addEventListener("change", onSystemChange);
+    else if (darkQuery.addListener) darkQuery.addListener(onSystemChange);
   }
 
   /* ---------- Station sheet ---------- */
@@ -434,7 +613,7 @@
     }
     $("w-activity").innerHTML = list.slice(0, 10).map(function (e, i) {
       if (e.type === "topup") {
-        return '<a class="item" href="../topup.html"><span class="tile sm grey"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1D1D1F" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>' +
+        return '<a class="item" href="../topup.html"><span class="tile sm grey"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>' +
           '<span class="grow"><span class="t-title">Top up · ' + A.esc(e.method) + '</span><span class="t-sub">' + A.when(e.at) + "</span></span>" +
           '<span class="t-title green">+' + A.fmt(e.amount) + "</span></a>";
       }
@@ -498,7 +677,6 @@
     var open = $("view-map").classList.toggle("expanded");
     this.setAttribute("aria-expanded", String(open));
     this.setAttribute("aria-label", open ? "Show less" : "Show more stations");
-    if (map) setTimeout(function () { map.invalidateSize(); }, 380);
   });
   $("list").addEventListener("click", function (e) {
     if (!e.target.closest("[data-clear]")) return;
@@ -525,15 +703,15 @@
   });
   $("locate").addEventListener("click", function () {
     function useDefault() {
-      if (map) map.flyTo([here.lat, here.lng], 13, { duration: 0.8 });
+      if (map) map.flyTo({ center: [here.lng, here.lat], zoom: 13, duration: 800 });
       A.toast("Location is off, so distances are from " + here.label);
     }
     if (!navigator.geolocation) { useDefault(); return; }
     navigator.geolocation.getCurrentPosition(function (p) {
       here = { lat: p.coords.latitude, lng: p.coords.longitude, label: "your location" };
       A.store.set("here", here);
-      if (me) me.setLatLng([here.lat, here.lng]);
-      if (map) map.flyTo([here.lat, here.lng], 13, { duration: 0.8 });
+      if (me) me.setLngLat([here.lng, here.lat]);
+      if (map) map.flyTo({ center: [here.lng, here.lat], zoom: 13, duration: 800 });
       renderList();
       A.toast("Showing chargers near you");
     }, useDefault, { timeout: 8000, maximumAge: 60000 });
@@ -541,6 +719,7 @@
 
   /* ---------- Start ---------- */
   $("car-label").textContent = A.carLabel(car);
+  applyTheme();
   renderList();
   initMap();
   route();

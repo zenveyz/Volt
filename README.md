@@ -71,6 +71,9 @@ Every page also gets live stations through `/js/data.js`, which the server build
 | Full website | `index.html`, `map.html` … + `css/style.css`, `js/pages/*.js` | computers and tablets |
 | Mobile website | `mobile/index.html`, `mobile/mobile.css`, `mobile/mobile.js` | phones: full-screen map, bottom sheet, tab bar |
 
+The mobile map is a vector map from [OpenFreeMap](https://openfreemap.org) (free, no key), drawn with
+MapLibre GL JS 5. Profile → Appearance switches between a light and a dark look (or follows the phone).
+
 Both use the same shared code (`js/app.js`) and the same server. On a phone, the full website
 shows a bar that offers the mobile version. Some mobile buttons (Navigate, Reserve, Top up, Receipts, Add a car, Help)
 still open the full-website pages, which also work on phones.
@@ -99,7 +102,8 @@ All in **`js/app.js`**, at the top:
 - `brand` sets the product name on every page. It is currently **"Volt"**. Check that the name is free to register as a trademark in Uzbekistan before you launch.
 - `pricePerKwh` is your price in so'm. Until you set it, pages show `[price]` and `[cost]`.
 - `telegramBot` is your bot's username. Until you set it, the Telegram button only shows a message.
-- `mapTiles` is the map style. Fine for a prototype; for launch, get your own key from a map provider.
+- `mapTiles` is the map style of the full website. Fine for a prototype; for launch, get your own key from a map provider.
+  The mobile website's map styles are at the top of the map code in `mobile/mobile.js` (`MAP_STYLE`).
 
 ## What is demo / example
 
