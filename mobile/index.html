@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.1/maplibre-gl.css">
-  <link rel="stylesheet" href="mobile.css?v=9">
+  <link rel="stylesheet" href="mobile.css?v=10">
 </head>
 <body data-mobile>
   <div class="app" id="app">
@@ -54,10 +54,12 @@
       </button>
 
       <div class="sheet" id="sheet">
-        <button class="sheet-handle" type="button" id="sheet-toggle" aria-label="Show more stations" aria-expanded="false"><span></span></button>
-        <div class="sheet-head">
-          <h1>Nearby</h1>
-          <span class="sheet-count" id="count" aria-live="polite"></span>
+        <div class="sheet-grab" id="sheet-grab">         <!-- drag here (or tap) to move the sheet -->
+          <button class="sheet-handle" type="button" id="sheet-toggle" aria-label="Show more stations" aria-expanded="false"><span></span></button>
+          <div class="sheet-head">
+            <h1>Nearby</h1>
+            <p class="sheet-count" id="count" aria-live="polite"></p>
+          </div>
         </div>
         <div class="sheet-list" id="list"></div>
       </div>
@@ -244,7 +246,7 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.1/maplibre-gl.js"></script>
   <script src="../js/data.js?v=6"></script>
-  <script src="../js/app.js?v=6"></script>
-  <script src="mobile.js?v=9"></script>
+  <script src="../js/app.js?v=8"></script>
+  <script src="mobile.js?v=11"></script>
 </body>
 </html>

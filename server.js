@@ -14,6 +14,7 @@
 "use strict";
 
 const http = require("http");
+const crypto = require("crypto");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -206,6 +207,31 @@ setInterval(() => {
   for (const [ip, hits] of ipHits) if (!hits.some((t) => now - t < 60 * 60 * 1000)) ipHits.delete(ip);
 }, 10 * 60 * 1000).unref();
 
+/* ---------- Pay from another phone (demo) ----------
+   The top-up page asks for a payment request and shows its link as a QR code. Another phone opens the
+   link (pay.html) and pays; the first phone asks every 2 seconds until it sees "paid".
+   Kept in memory only, so a restart forgets them. No real money moves: a real version would create a
+   Payme / Click invoice here and mark it paid when the provider calls back. */
+const PAY_TTL = 15 * 60 * 1000;                 // a payment link works for 15 minutes
+const PAY_METHODS = ["Payme", "Click", "Apple Pay"];
+const PAY_MAX_OPEN = 500;
+const payRequests = new Map();
+function payView(p) {
+  const status = p.status === "waiting" && Date.now() > p.expiresAt ? "expired" : p.status;
+  return { id: p.id, amount: p.amount, status, method: p.method, expiresAt: p.expiresAt };
+}
+setInterval(() => {
+  const now = Date.now();
+  for (const [id, p] of payRequests) if (now - p.expiresAt > PAY_TTL) payRequests.delete(id);
+}, 5 * 60 * 1000).unref();
+// This computer's address on the Wi-Fi, so a QR code made on "localhost" still opens on a phone.
+function lanAddress() {
+  for (const list of Object.values(os.networkInterfaces())) {
+    for (const net of list || []) if (net.family === "IPv4" && !net.internal) return net.address;
+  }
+  return null;
+}
+
 /* ---------- HTTP helpers ---------- */
 const TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -290,6 +316,43 @@ async function handleApi(req, res, urlPath) {
     insertReport.run(id, status, client, Date.now());
     console.log(`${new Date().toLocaleTimeString()}  report: ${id} → ${status}`);
     return sendJSON(res, 201, { station: oneStation(id) });
+  }
+
+  if (urlPath === "/api/pay-requests" && req.method === "POST") {
+    let body;
+    try { body = await readJSON(req); }
+    catch (err) { return sendJSON(res, err.status || 400, { error: err.message }); }
+    const amount = Number(body.amount);
+    if (!Number.isInteger(amount) || amount < 1000 || amount > 10000000) {
+      return sendJSON(res, 400, { error: "The amount must be from 1 000 to 10 000 000 so'm" });
+    }
+    const now = Date.now();
+    for (const [key, p] of payRequests) if (now > p.expiresAt) payRequests.delete(key);
+    if (payRequests.size >= PAY_MAX_OPEN) return sendJSON(res, 429, { error: "Too many open payment links. Please try again in a few minutes." });
+    const p = { id: crypto.randomBytes(6).toString("base64url"), amount, status: "waiting", method: null, createdAt: now, expiresAt: now + PAY_TTL };
+    payRequests.set(p.id, p);
+    const lan = HOST === "0.0.0.0" ? lanAddress() : null;
+    return sendJSON(res, 201, Object.assign(payView(p), { lanBase: lan ? `http://${lan}:${PORT}` : null }));
+  }
+  m = urlPath.match(/^\/api\/pay-requests\/([A-Za-z0-9_-]{8})$/);
+  if (m && req.method === "GET") {
+    const p = payRequests.get(m[1]);
+    return p ? sendJSON(res, 200, payView(p)) : sendJSON(res, 404, { error: "This payment link doesn't exist" });
+  }
+  m = urlPath.match(/^\/api\/pay-requests\/([A-Za-z0-9_-]{8})\/pay$/);
+  if (m && req.method === "POST") {
+    const p = payRequests.get(m[1]);
+    if (!p) return sendJSON(res, 404, { error: "This payment link doesn't exist" });
+    let body;
+    try { body = await readJSON(req); }
+    catch (err) { return sendJSON(res, err.status || 400, { error: err.message }); }
+    if (!PAY_METHODS.includes(body.method)) return sendJSON(res, 400, { error: "method must be Payme, Click or Apple Pay" });
+    const status = payView(p).status;
+    if (status !== "waiting") return sendJSON(res, 409, { error: status === "paid" ? "This top-up is already paid" : "This payment link has expired" });
+    p.status = "paid";
+    p.method = body.method;
+    console.log(`${new Date().toLocaleTimeString()}  paid from another phone: ${p.amount} so'm via ${p.method}`);
+    return sendJSON(res, 200, payView(p));
   }
   return sendJSON(res, 404, { error: "Unknown API address" });
 }

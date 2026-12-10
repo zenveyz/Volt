@@ -78,7 +78,7 @@
     };
     A.store.set("lastSession", session);
     A.addActivity(session);
-    location.href = "receipt.html";
+    location.href = "receipt.html?done=1";
   });
 
   render();

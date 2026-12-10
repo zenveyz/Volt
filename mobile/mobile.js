@@ -73,6 +73,7 @@
     });
     currentView = name;
     moveBubble(name);
+    if (name === "map") snapTo(snapName, true);         // sizes are only known while the map screen shows
     if (name === "map" && map) setTimeout(function () { map.resize(); }, 60);
   }
 
@@ -223,21 +224,25 @@
   function renderList() {
     var items = visible();
     var freeNow = items.filter(function (st) { return A.status(st, car).kind === "free"; }).length;
-    $("count").innerHTML = '<span class="free-dot"></span>' + freeNow + " free now · " + items.length + (items.length === 1 ? " fits" : " fit") + " your car";
+    $("count").innerHTML = '<span class="free-dot"></span><b>' + freeNow + " free now</b> · " + items.length + (items.length === 1 ? " fits" : " fit") + " your car";
     if (!items.length) {
       $("list").innerHTML = '<div class="empty"><strong>No stations match</strong><span class="t-sub">Try another search or clear the filters.</span>' +
         '<button type="button" class="btn btn-dark sm" data-clear>Clear filters</button></div>';
       return;
     }
+    // Row: power on the left; name and availability on top; distance and connectors below.
     $("list").innerHTML = items.map(function (st) {
       var s = A.status(st, car);
-      var pill = s.kind === "free" ? "free" : s.kind === "busy" ? "busy" : "off";
+      var avail = s.kind === "free" ? s.free.length + " of " + s.fit.length + " free" :
+        s.kind === "busy" ? "~" + s.eta + " min wait" : "Offline";
       return '<a class="st-row" href="#station/' + st.id + '">' +
-        '<span class="kw-tile k-' + s.kind + '"><strong>' + A.maxKw(st) + "</strong>kW</span>" +
-        '<span class="grow"><span class="t-title">' + A.esc(st.name) + "</span>" +
-          '<span class="t-sub">' + A.km(dist(st)) + " km · " + types(st) + "</span>" +
-          (s.warn ? '<span class="t-sub warn">Drivers report a problem</span>' : "") + "</span>" +
-        '<span class="pill ' + pill + '">' + s.label + "</span></a>";
+        '<span class="st-kw"><strong>' + A.maxKw(st) + "</strong>kW</span>" +
+        '<span class="st-main">' +
+          '<span class="st-top"><span class="st-name">' + A.esc(st.name) + "</span>" +
+            '<span class="st-avail k-' + s.kind + '"><i></i>' + avail + "</span></span>" +
+          '<span class="st-meta"><span class="st-dist">' + A.km(dist(st)) + " km</span> · " + types(st) + "</span>" +
+          (s.warn ? '<span class="st-warn">Drivers report a problem</span>' : "") +
+        "</span></a>";
     }).join("");
   }
 
@@ -599,7 +604,7 @@
     A.addActivity(session);
     A.store.set("activeSession", null);
     stopTimer();
-    location.href = "../receipt.html";
+    location.href = "../receipt.html?done=1";
   });
 
   /* ---------- Wallet ---------- */
@@ -672,12 +677,134 @@
   }
   window.addEventListener("hashchange", route);
 
-  /* ---------- Map screen controls ---------- */
-  $("sheet-toggle").addEventListener("click", function () {
-    var open = $("view-map").classList.toggle("expanded");
-    this.setAttribute("aria-expanded", String(open));
-    this.setAttribute("aria-label", open ? "Show less" : "Show more stations");
+  /* ---------- Nearby sheet: drag between three heights ----------
+     peek = just the title, half = the default, full = up to the filter chips. Drag the top of the
+     sheet (handle + title) and it follows the finger; let go and it settles on the nearest height,
+     carried further by a flick. Tapping the top steps it up (or back to half from full).
+     The station list scrolls on its own. Only two list gestures move the sheet, because scrolling
+     can't use them: pulling down when the list is already at the top, and pushing up when the
+     whole list already fits. */
+  var viewMap = $("view-map"), sheetEl = $("sheet"), sheetList = $("list"), grab = $("sheet-grab");
+  var snapName = "half", sheetH = 0, snaps = null, sheetDrag = null, skipGrabClick = false;
+  function measureSnaps() {
+    var v = viewMap.getBoundingClientRect();
+    if (!v.height) return null;                          // map screen is hidden
+    var bar = document.querySelector(".tabbar").getBoundingClientRect();
+    var top = viewMap.querySelector(".m-top").getBoundingClientRect();
+    var peek = Math.round(grab.offsetHeight + (v.bottom - bar.top) + 6);
+    var full = Math.round(v.height - (top.bottom - v.top) - 8);
+    var half = Math.round(Math.min(Math.max(v.height * 0.46, peek + 140), full - 80));
+    return { peek: peek, half: half, full: full };
+  }
+  function setSheetH(h) {
+    sheetH = h;
+    viewMap.style.setProperty("--sheet-h", h + "px");
+    if (!snaps) return;
+    viewMap.classList.toggle("sheet-low", h < snaps.peek + 30);    // list hidden: only the title shows
+    viewMap.classList.toggle("sheet-high", h > snaps.half + 50);   // locate button makes way
+  }
+  function snapTo(name, instant) {
+    snaps = measureSnaps();
+    if (!snaps) return;
+    snapName = name;
+    if (instant) viewMap.classList.add("dragging");      // no slide, e.g. after a resize
+    setSheetH(snaps[name]);
+    if (instant) { void sheetEl.offsetHeight; viewMap.classList.remove("dragging"); }
+    var t = $("sheet-toggle");
+    t.setAttribute("aria-expanded", String(name === "full"));
+    t.setAttribute("aria-label", name === "full" ? "Show fewer stations" : "Show more stations");
+  }
+  function rubber(d) { return d / (1 + d / 70); }       // past either end the sheet gives less and less
+  function sheetStart(y) {
+    snaps = measureSnaps();
+    if (!snaps) return false;
+    sheetDrag = { y0: y, h0: sheetH, y: y, t: performance.now(), v: 0, moved: false };
+    viewMap.classList.add("dragging");
+    return true;
+  }
+  function sheetMove(y) {
+    var d = sheetDrag, now = performance.now();
+    if (now > d.t) d.v = 0.7 * ((d.y - y) / (now - d.t)) + 0.3 * d.v;   // px per ms, upward is positive
+    d.y = y;
+    d.t = now;
+    if (Math.abs(y - d.y0) > 4) d.moved = true;
+    var h = d.h0 + (d.y0 - y);
+    if (h > snaps.full) h = snaps.full + rubber(h - snaps.full);
+    if (h < snaps.peek) h = snaps.peek - rubber(snaps.peek - h);
+    setSheetH(h);
+  }
+  function sheetEnd() {                                  // returns true if the sheet was really dragged
+    var d = sheetDrag;
+    sheetDrag = null;
+    viewMap.classList.remove("dragging");
+    var v = performance.now() - d.t > 90 ? 0 : d.v;      // finger stopped before letting go: no flick
+    var aim = sheetH + v * 200;                          // where the flick would carry the sheet
+    var best = "half";
+    ["peek", "half", "full"].forEach(function (n) {
+      if (Math.abs(snaps[n] - aim) < Math.abs(snaps[best] - aim)) best = n;
+    });
+    snapTo(best);
+    return d.moved;
+  }
+  grab.addEventListener("pointerdown", function (e) {
+    if (e.button !== 0 || !sheetStart(e.clientY)) return;
+    sheetDrag.id = e.pointerId;
+    try { grab.setPointerCapture(e.pointerId); } catch (err) { /* old browsers: still works while over the grab */ }
   });
+  grab.addEventListener("pointermove", function (e) {
+    if (sheetDrag && e.pointerId === sheetDrag.id) sheetMove(e.clientY);
+  });
+  function grabEnd(e) {
+    if (!sheetDrag || e.pointerId !== sheetDrag.id) return;
+    if (sheetEnd()) {                                    // a drag is not also a tap
+      skipGrabClick = true;
+      setTimeout(function () { skipGrabClick = false; }, 350);
+    }
+  }
+  grab.addEventListener("pointerup", grabEnd);
+  grab.addEventListener("pointercancel", grabEnd);
+  grab.addEventListener("click", function () {
+    if (skipGrabClick) return;
+    snapTo(snapName === "peek" ? "half" : snapName === "half" ? "full" : "half");
+  });
+  // List gestures (touch only; a mouse scrolls the list with the wheel).
+  var listTouch = null, skipListClick = false;
+  sheetList.addEventListener("touchstart", function (e) {
+    listTouch = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, mode: null } : null;
+  }, { passive: true });
+  sheetList.addEventListener("touchmove", function (e) {
+    if (!listTouch) return;
+    var t = e.touches[0], dy = t.clientY - listTouch.y;
+    if (!listTouch.mode) {
+      if (Math.abs(dy) < 3 || Math.abs(t.clientX - listTouch.x) > Math.abs(dy)) return;
+      var atTop = sheetList.scrollTop <= 0;
+      var fits = sheetList.scrollHeight <= sheetList.clientHeight + 1;
+      var takeOver = (dy > 0 && atTop) || (dy < 0 && fits && snapName !== "full");
+      listTouch.mode = takeOver && sheetStart(listTouch.y) ? "sheet" : "scroll";
+    }
+    if (listTouch.mode === "sheet") {
+      if (e.cancelable) e.preventDefault();
+      sheetMove(t.clientY);
+    }
+  }, { passive: false });
+  function listTouchEnd() {
+    if (listTouch && listTouch.mode === "sheet" && sheetDrag) {
+      skipListClick = sheetEnd();
+      setTimeout(function () { skipListClick = false; }, 350);
+    }
+    listTouch = null;
+  }
+  sheetList.addEventListener("touchend", listTouchEnd);
+  sheetList.addEventListener("touchcancel", listTouchEnd);
+  sheetList.addEventListener("click", function (e) {    // letting go after moving the sheet must not open a station
+    if (skipListClick) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+  sheetList.addEventListener("scroll", function () {     // hairline under the title once rows pass under it
+    sheetEl.classList.toggle("scrolled", sheetList.scrollTop > 2);
+  }, { passive: true });
+  window.addEventListener("resize", function () { snapTo(snapName, true); });
+
+  /* ---------- Map screen controls ---------- */
   $("list").addEventListener("click", function (e) {
     if (!e.target.closest("[data-clear]")) return;
     filters.avail = filters.fast = false;
@@ -699,7 +826,7 @@
     renderList();
   });
   $("q").addEventListener("focus", function () {
-    if (!$("view-map").classList.contains("expanded")) $("sheet-toggle").click();
+    snapTo("full");
   });
   $("locate").addEventListener("click", function () {
     function useDefault() {
@@ -721,6 +848,7 @@
   $("car-label").textContent = A.carLabel(car);
   applyTheme();
   renderList();
+  snapTo("half", true);                                  // before the map, so it fits the stations above the sheet
   initMap();
   route();
 

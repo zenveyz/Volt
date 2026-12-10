@@ -9,12 +9,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=6">
+  <link rel="stylesheet" href="css/style.css?v=9">
 </head>
 <body>
   <div data-header="app" data-active="charging"></div>
 
-  <main class="container mid">
+  <main class="container mid stack">
+    <a class="back no-print" id="back" href="map.html">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>
+      <span id="back-label">Map</span>
+    </a>
+
     <div class="cols">
       <section class="card col-main stack lg rise" aria-label="Receipt">
         <div class="stack" style="align-items:center;text-align:center;gap:12px">
@@ -47,7 +52,7 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></svg>
             Share
           </button>
-          <a class="btn btn-dark" href="map.html" style="flex:2 1 200px">Back to map</a>
+          <a class="btn btn-dark" id="done" href="map.html" style="flex:2 1 200px">Back to map</a>
         </div>
       </section>
 
@@ -68,7 +73,7 @@
   </main>
 
   <script src="js/data.js?v=6"></script>
-  <script src="js/app.js?v=6"></script>
-  <script src="js/pages/receipt.js?v=6"></script>
+  <script src="js/app.js?v=8"></script>
+  <script src="js/pages/receipt.js?v=7"></script>
 </body>
 </html>

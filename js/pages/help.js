@@ -9,7 +9,7 @@
     ["How do I start charging?", "Plug the cable into your car, then scan the QR code on the charger or press Start charging on the station page. Charging starts in a few seconds and you can follow it live."],
     ["Which connectors are supported?", "GB/T, CCS2, Type 2 and CHAdeMO. Save your car once and the map only shows chargers that fit it."],
     ["How does status checking work?", "Drivers confirm in one tap whether a charger is free, busy or broken. Each station shows when it was last checked and by how many drivers."],
-    ["How do I pay?", "Top up your wallet with Payme, Click, Uzum, Humo or Uzcard. Each session is paid from the wallet when it ends."],
+    ["How do I pay?", "Top up your wallet with Payme, Click, Apple Pay or any Uzcard, Humo, Visa or Mastercard card. Someone else can also pay for you: show them a QR code from the top-up page. Each session is paid from the wallet when it ends."],
     ["Where are my receipts?", "Open Wallet & account and tap Receipts. Every session has a receipt you can save as a PDF or share."],
     ["What if a charger is broken?", "Open the station on the map and report it. Other drivers see it as offline and the station owner gets an alert."]
   ];

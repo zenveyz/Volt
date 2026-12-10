@@ -297,12 +297,72 @@
     document.querySelectorAll("[data-brand]").forEach(function (el) { el.textContent = CONFIG.brand; });
     document.title = document.title ? document.title + " · " + CONFIG.brand : CONFIG.brand;
     wireLanguage(document);
+    wireHistoryBack();
+    wireMobileReturn();
     mobileHint();
   }
 
-  // On a phone, offer the mobile website (once, until closed).
+  /* <a data-history href="fallback.html">: go back to the page you came from (the mobile site's tab,
+     the landing page...). Opened straight from a link elsewhere, it follows its href instead. */
+  function wireHistoryBack() {
+    document.querySelectorAll("a[data-history]").forEach(function (a) {
+      a.addEventListener("click", function (e) {
+        var ref = document.referrer, same = false;
+        try { same = !!ref && new URL(ref).origin === location.origin; } catch (x) { same = false; }
+        if (!same || history.length < 2) return;
+        e.preventDefault();
+        history.back();
+      });
+    });
+  }
+
+  /* ---------- Back to the mobile website ----------
+     Some buttons of the mobile website (join the queue, reserve, receipt, top up, add a car, help…)
+     open pages of the full website. While the visitor came from the mobile website, links on those
+     pages that lead to the map, charging or account screens take them back to the same screen of the
+     mobile website instead. Opening the landing page (the "Full website" link) switches this off. */
+  var VIA_MOBILE = PREFIX + "viaMobile";                // sessionStorage: this browser tab only
+  function viaMobile(on) {
+    try {
+      if (on === undefined) return sessionStorage.getItem(VIA_MOBILE) === "1";
+      if (on) sessionStorage.setItem(VIA_MOBILE, "1"); else sessionStorage.removeItem(VIA_MOBILE);
+    } catch (e) { /* storage blocked: links stay as they are */ }
+    return false;
+  }
+  function dirOf(path) { return path.slice(0, path.lastIndexOf("/") + 1); }
+  // A full-website link → the same place on the mobile website, or null to leave the link alone.
+  function mobileTarget(href) {
+    var u;
+    try { u = new URL(href, location.href); } catch (e) { return null; }
+    var dir = dirOf(location.pathname);
+    if (u.origin !== location.origin || dirOf(u.pathname) !== dir) return null;
+    var file = u.pathname.slice(dir.length) || "index.html";
+    var page = location.pathname.slice(dir.length);
+    var st = u.searchParams.get("station");
+    var hash =
+      file === "map.html" ? (st ? "#station/" + st : "#map") :
+      file === "charging.html" ? (st ? "#charging/" + st : "#charging") :
+      file === "account.html" ? (/^(topup|receipt)\.html$/.test(page) ? "#wallet" : "#profile") :
+      file === "index.html" && !u.hash ? "#map" :      // logo, "Back to home"; Features etc. still open the landing page
+      null;
+    return hash ? dir + "mobile/" + hash : null;
+  }
+  function wireMobileReturn() {
+    if (document.body.hasAttribute("data-mobile")) { viaMobile(true); return; }
+    if (document.body.hasAttribute("data-landing")) { viaMobile(false); return; }
+    if (!viaMobile()) return;
+    document.addEventListener("click", function (e) {   // after the page's own handlers
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var a = e.target.closest ? e.target.closest("a[href]") : null;
+      if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
+      var to = mobileTarget(a.getAttribute("href"));
+      if (to) { e.preventDefault(); location.href = to; }
+    });
+  }
+
+  // On a phone, offer the mobile website (once, until closed). Not to someone who just came from it.
   function mobileHint() {
-    if (document.body.hasAttribute("data-mobile") || window.innerWidth >= 700 || store.get("hideMobileHint", false)) return;
+    if (document.body.hasAttribute("data-mobile") || viaMobile() || window.innerWidth >= 700 || store.get("hideMobileHint", false)) return;
     var header = document.querySelector(".app-header");
     if (!header) return;
     var bar = document.createElement("div");

@@ -1,6 +1,8 @@
 /* Receipt for a charging session.
    receipt.html        → your last session (or an example if you haven't charged yet)
-   receipt.html?i=3    → a session from your activity list */
+   receipt.html?done=1 → the same, straight after "End session": Back goes to the map
+   receipt.html?i=3    → a session from your activity list
+   Opened any other way (the wallet, the account page) Back goes to the wallet. */
 (function () {
   "use strict";
   var A = window.APP, C = window.CONNECTORS;
@@ -13,6 +15,12 @@
   if (demo) {
     var now = Date.now();
     session = { stationId: "city", connType: "gbt", bay: 2, kwh: 35.6, secs: 1635, from: 68, to: 80, startedAt: now - 1635000, at: now };
+  }
+
+  if (A.qs("done") === null) {                          // came from the wallet, not from a charge that just ended
+    $("back").href = $("done").href = "account.html";
+    $("back-label").textContent = "Wallet";
+    $("done").textContent = "Back to wallet";
   }
 
   var st = A.stationById(session.stationId);

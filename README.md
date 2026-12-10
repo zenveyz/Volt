@@ -59,6 +59,9 @@ Connector `type`: `gbt`, `ccs2`, `type2`, `chademo`. Connector `state`: `free`, 
 | `GET /api/stations` | All stations with connectors and the latest driver check |
 | `GET /api/stations/city` | One station |
 | `POST /api/stations/city/reports` | Body `{"status": "ok" / "busy" / "broken", "client": "<browser id>"}` |
+| `POST /api/pay-requests` | Body `{"amount": 100000}`: a payment link for "Pay from another phone" (kept in memory for 15 min) |
+| `GET /api/pay-requests/<id>` | `waiting`, `paid` or `expired` (the top-up page asks every 2 s) |
+| `POST /api/pay-requests/<id>/pay` | Body `{"method": "Payme" / "Click" / "Apple Pay"}`: the other phone pays (demo) |
 
 Limits: one report per station per browser every 5 minutes, at most 30 reports per hour from one network.
 Every page also gets live stations through `/js/data.js`, which the server builds from the database
@@ -76,7 +79,8 @@ MapLibre GL JS 5. Profile → Appearance switches between a light and a dark loo
 
 Both use the same shared code (`js/app.js`) and the same server. On a phone, the full website
 shows a bar that offers the mobile version. Some mobile buttons (Navigate, Reserve, Top up, Receipts, Add a car, Help)
-still open the full-website pages, which also work on phones.
+still open the full-website pages, which also work on phones. When you get there from the mobile website, their
+back, "Back to map" and account links take you back to the mobile website (the "Full website" link in Profile turns this off).
 
 ## Pages of the full website
 
@@ -88,7 +92,8 @@ still open the full-website pages, which also work on phones.
 | `account.html` | Wallet, activity, car, settings |
 | `reserve.html` | Hold a connector for 15 min, or join the queue |
 | `route.html` | Route preview + "Open in Yandex Maps / Google Maps" |
-| `topup.html` | Top up the wallet (demo, no real money) |
+| `topup.html` | Top up the wallet with Payme, Click, Apple Pay (Apple's own button from the Apple Pay JS SDK), by card, or from another phone by QR code (demo, no real money) |
+| `pay.html` | What the other phone opens from that QR code: pay someone else's top-up |
 | `receipt.html` | Receipt after a session, "Save as PDF", rating |
 | `add-car.html` | Pick your car and connectors (the map filters by this) |
 | `help.html` | Searchable FAQ + notification settings |
