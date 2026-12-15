@@ -16,15 +16,15 @@
     saved = R.inspect(linked).partner.id;
     A.store.set("cashierVenue", saved);
   }
-  // The venue picker: one card per partner (its treat's emoji and name); tap a card to switch.
+  // The venue picker: one card per partner (its treat as a line drawing, and its name); tap a card to switch.
   var venueId = R.partner(saved) ? Number(saved) : R.partners[0].id;
   function venue() { return R.partner(venueId); }
   function renderVenues() {
     $("venue").innerHTML = R.partners.map(function (p) {
       var on = p.id === venueId;
-      return '<button type="button" class="venue tone-' + p.tone + '" role="radio" aria-checked="' + on + '" data-venue="' + p.id + '">' +
+      return '<button type="button" class="venue" role="radio" aria-checked="' + on + '" data-venue="' + p.id + '">' +
         '<span class="venue-tick" aria-hidden="true">' + A.icon.check(11) + "</span>" +
-        '<span class="venue-emoji" aria-hidden="true">' + p.emoji + "</span>" +
+        '<span class="venue-icon" aria-hidden="true">' + R.icon(p, 30) + "</span>" +
         '<span class="venue-name" translate="no">' + A.esc(p.venue) + "</span></button>";
     }).join("");
   }
@@ -40,7 +40,7 @@
   renderVenues();
 
   function what(p) {
-    return '<div class="cs-what"><span class="rw-emoji" aria-hidden="true">' + p.emoji + "</span>" +
+    return '<div class="cs-what"><span class="rw-icon lg" aria-hidden="true">' + R.icon(p, 28) + "</span>" +
       '<span><strong>' + A.esc(p.reward) + '</strong><span class="t-sub" translate="no">' + A.esc(p.venue) + "</span></span></div>";
   }
   function show(kind, title, body) {
@@ -94,7 +94,7 @@
     }).sort(function (a, b) { return used[b].at - used[a].at; });
     $("today").innerHTML = rows.length ? rows.map(function (code) {
       var p = R.partner(Number(code[0])) || venue();
-      return '<div class="item"><span class="tile sm rw-tile tone-' + p.tone + '" aria-hidden="true">' + p.emoji + "</span>" +
+      return '<div class="item"><span class="rw-icon sm" aria-hidden="true">' + R.icon(p, 18) + "</span>" +
         '<span class="grow"><span class="t-title">' + A.esc(p.reward) + '</span><span class="t-sub" translate="no">' + R.pretty(code) + "</span></span>" +
         '<span class="t-sub">' + A.clock(used[code].at) + "</span></div>";
     }).join("") : '<div class="empty"><span class="t-sub">No coupons yet today.</span></div>';

@@ -73,7 +73,6 @@
     });
     currentView = tab;
     moveBubble(tab);
-    if (name === "map") snapTo(snapName, true);         // sizes are only known while the map screen shows
     if (name === "map" && map) setTimeout(function () { map.resize(); }, 60);
   }
 
@@ -290,30 +289,78 @@
     });
   });
 
-  /* ---------- Nearby list ---------- */
+  /* ---------- Nearby: station cards over the map ----------
+     Like Uber or Google Maps: the map fills the screen and the nearby stations are cards you swipe
+     sideways at the bottom, nearest first. The card in front is "focused": its pin turns black and the
+     map glides to it. Tapping a pin brings its card to the front; tapping a card opens the station. */
+  var focused = null;                                   // station whose card is in front
+  function availText(s) {
+    return s.kind === "free" ? s.free.length + " of " + s.fit.length + " free" : s.kind === "busy" ? "~" + s.eta + " min wait" : "Offline";
+  }
+  function routeUrl(st) { return "https://yandex.uz/maps/?rtext=~" + st.lat + "%2C" + st.lng + "&amp;rtt=auto"; }
   function renderList() {
     var items = visible();
     var freeNow = items.filter(function (st) { return A.status(st, car).kind === "free"; }).length;
     $("count").innerHTML = '<span class="free-dot"></span><b>' + freeNow + " free now</b> · " + items.length + (items.length === 1 ? " fits" : " fit") + " your car";
     if (!items.length) {
-      $("list").innerHTML = '<div class="empty"><strong>No stations match</strong><span class="t-sub">Try another search or clear the filters.</span>' +
+      focused = null;
+      $("list").innerHTML = '<div class="st-card empty-card"><strong>No stations match</strong><span class="t-sub">Try another search or clear the filters.</span>' +
         '<button type="button" class="btn btn-dark sm" data-clear>Clear filters</button></div>';
+      renderPins();
       return;
     }
-    // Row: power on the left; name and availability on top; distance and connectors below.
     $("list").innerHTML = items.map(function (st) {
       var s = A.status(st, car);
-      var avail = s.kind === "free" ? s.free.length + " of " + s.fit.length + " free" :
-        s.kind === "busy" ? "~" + s.eta + " min wait" : "Offline";
-      return '<a class="st-row" href="#station/' + st.id + '">' +
-        '<span class="st-kw"><strong>' + A.maxKw(st) + "</strong>kW</span>" +
-        '<span class="st-main">' +
-          '<span class="st-top"><span class="st-name">' + A.esc(st.name) + "</span>" +
-            '<span class="st-avail k-' + s.kind + '"><i></i>' + avail + "</span></span>" +
-          '<span class="st-meta"><span class="st-dist">' + A.km(dist(st)) + " km</span> · " + types(st) + "</span>" +
+      var main = s.cta === "charge"
+        ? '<a class="btn btn-dark sm" href="#charging/' + st.id + '">' + A.icon.bolt("currentColor", 14) + "Start</a>"
+        : '<a class="btn btn-dark sm" href="#station/' + st.id + '">Details</a>';
+      return '<div class="st-card" role="listitem" data-id="' + st.id + '">' +
+        '<a class="st-card-main" href="#station/' + st.id + '">' +
+          '<span class="st-top"><span class="st-name">' + A.esc(st.name) + '</span><span class="st-kw2">' + A.maxKw(st) + " kW</span></span>" +
+          '<span class="st-meta"><span>' + A.km(dist(st)) + " km</span> · <span>" + types(st) + "</span></span>" +
+          '<span class="st-avail k-' + s.kind + '"><i></i>' + availText(s) + "</span>" +
           (s.warn ? '<span class="st-warn">Drivers report a problem</span>' : "") +
-        "</span></a>";
+        "</a>" +
+        '<div class="st-card-actions">' + main + '<a class="btn btn-soft sm" href="' + routeUrl(st) + '" target="_blank" rel="noopener">' + ICON.nav + "Navigate</a></div>" +
+      "</div>";
     }).join("");
+    if (!focused || !items.some(function (st) { return st.id === focused; })) focused = items[0].id;
+    showCard(focused, false);
+    renderPins();
+  }
+  // Brings a station's card to the front of the row (without moving the map).
+  function showCard(id, smooth) {
+    var card = $("list").querySelector('[data-id="' + id + '"]');
+    if (!card) return false;
+    var row = $("list");
+    cardsScrolling = true;
+    row.scrollTo({ left: card.offsetLeft - 14, behavior: smooth ? "smooth" : "auto" });
+    clearTimeout(cardsTimer);
+    cardsTimer = setTimeout(function () { cardsScrolling = false; }, smooth ? 500 : 50);
+    return true;
+  }
+  var cardsTimer = null, cardsScrolling = false;
+  // After a swipe settles, the card in front becomes the focused one and the map glides to it.
+  $("list").addEventListener("scroll", function () {
+    clearTimeout(cardsTimer);
+    cardsTimer = setTimeout(function () {
+      if (cardsScrolling) { cardsScrolling = false; return; }
+      var row = $("list"), best = null, bestD = Infinity;
+      row.querySelectorAll("[data-id]").forEach(function (c) {
+        var d = Math.abs(c.offsetLeft - 14 - row.scrollLeft);
+        if (d < bestD) { bestD = d; best = c; }
+      });
+      if (!best || best.dataset.id === focused) return;
+      focused = best.dataset.id;
+      renderPins();
+      var st = findStation(focused);
+      if (map && st) map.easeTo({ center: [st.lng, st.lat], offset: [0, -nearbyPx() / 2], duration: 600 });
+    }, 140);
+  }, { passive: true });
+  // Pins: a station that's in the row brings its card forward; one that isn't (doesn't fit the car) opens.
+  function pinTapped(id) {
+    if (showCard(id, true)) { focused = id; renderPins(); return; }
+    go("#station/" + id);
   }
 
   /* ---------- Map ----------
@@ -420,12 +467,12 @@
   function renderPins() {
     if (!map) return;
     S.forEach(function (st) {
-      var on = st.id === selected, kind = A.status(st, car).kind;
+      var on = st.id === (selected || focused), kind = A.status(st, car).kind;
       var m = markers[st.id];
       if (!m) {
         var el = document.createElement("button");
         el.type = "button";
-        el.addEventListener("click", function (e) { e.stopPropagation(); go("#station/" + st.id); });
+        el.addEventListener("click", function (e) { e.stopPropagation(); pinTapped(st.id); });
         m = markers[st.id] = new maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat([st.lng, st.lat]).addTo(map);
       }
       var node = m.getElement();                        // keep MapLibre's own marker classes
@@ -438,7 +485,11 @@
     });
   }
   function isDark() { return document.documentElement.getAttribute("data-theme") === "dark"; }
-  function sheetPx() { return $("sheet").offsetHeight; }
+  // How much of the map the station cards (and the tab bar under them) cover.
+  function nearbyPx() {
+    var v = $("view-map").getBoundingClientRect(), n = $("nearby").getBoundingClientRect();
+    return v.height && n.height ? Math.max(0, v.bottom - n.top) : 260;
+  }
   function initMap() {
     if (!window.maplibregl) { $("map-fallback").classList.remove("hidden"); return; }
     try {
@@ -472,7 +523,7 @@
     renderPins();
     var b = new maplibregl.LngLatBounds([here.lng, here.lat], [here.lng, here.lat]);
     S.forEach(function (st) { b.extend([st.lng, st.lat]); });
-    map.fitBounds(b, { padding: { top: 150, bottom: sheetPx() + 30, left: 40, right: 40 }, duration: 0, maxZoom: 14 });
+    map.fitBounds(b, { padding: { top: 150, bottom: nearbyPx() + 30, left: 40, right: 40 }, duration: 0, maxZoom: 14 });
   }
   function setMapTheme() { paintMap(); }               // light/dark changed: repaint the same map
   // Moves the map so a station sits in the visible part above the station panel.
@@ -499,12 +550,6 @@
     });
     setMapTheme();
   }
-  $("theme-switch").addEventListener("click", function (e) {
-    var b = e.target.closest("[data-theme-opt]");
-    if (!b) return;
-    A.store.set("theme", b.dataset.themeOpt);
-    applyTheme();
-  });
   if (darkQuery) {
     var onSystemChange = function () { if (A.store.get("theme", "light") === "auto") applyTheme(); };
     if (darkQuery.addEventListener) darkQuery.addEventListener("change", onSystemChange);
@@ -523,40 +568,60 @@
     return '<div class="conn"><span class="grow"><span class="t-title" style="font-size:14px">' + C[c.type].name + " · " + c.kw + " kW " + C[c.type].current + "</span>" +
       '<span style="font-size:12px;font-weight:500;color:' + color + '">' + sub + (c.bay ? " · Bay " + c.bay : "") + "</span></span>" + pill + "</div>";
   }
+  // Station panel, laid out like a place card in Apple Maps: name, three round actions, the main
+  // button, then tabs. Overview = the key numbers; Connectors = each plug and whether it's free;
+  // Reviews = when drivers last checked it, and "is it working?" for you to answer.
+  var stTab = "overview";
+  function fact(label, value) { return '<div class="fact"><span class="t-sub">' + label + "</span><strong>" + value + "</strong></div>"; }
   function stationHTML(st) {
     var s = A.status(st, car), isFav = favs.indexOf(st.id) !== -1;
     var fresh = st.verifiedMin != null && st.verifiedMin <= 60 && st.lastReport !== "broken";
     var cta;
-    if (s.cta === "charge") cta = '<a class="btn btn-dark lg block" href="#charging/' + st.id + '">' + A.icon.bolt("#3DD68C", 16) + "Start charging · " + C[s.best.type].name + "</a>";
+    if (s.cta === "charge") cta = '<a class="btn btn-dark lg block" href="#charging/' + st.id + '">' + A.icon.bolt("currentColor", 16) + "Start charging · " + C[s.best.type].name + "</a>";
     else if (s.cta === "queue") cta = '<a class="btn btn-dark lg block" href="../reserve.html?station=' + st.id + '&amp;mode=queue">Join the queue · ~' + s.eta + " min</a>";
     else if (s.cta === "offline") cta = '<button type="button" class="btn lg block" disabled>No working connectors</button>';
     else cta = '<a class="btn btn-soft lg block" href="#car">No connector fits your car</a>';
-
+    var avail = s.kind === "none" ? "Doesn't fit your car" : availText(s);
+    var tabs = [["overview", "Overview"], ["conns", "Connectors"], ["reviews", "Reviews"]];
+    var body;
+    if (stTab === "conns") body = st.connectors.map(connRow).join("");
+    else if (stTab === "reviews") {
+      body = '<div class="checked">' + checkIcon(fresh) + A.checkedText(st) + "</div>" +
+        (sent[st.id]
+          ? '<div class="report done">Thanks! Other drivers now see your report.</div>'
+          : '<div class="report"><span class="t-sub">Is this station working right now?</span><div class="row">' +
+            '<button type="button" class="m-chip" data-act="report" data-status="ok">Works</button>' +
+            '<button type="button" class="m-chip" data-act="report" data-status="busy">Busy</button>' +
+            '<button type="button" class="m-chip" data-act="report" data-status="broken">Broken</button></div></div>');
+    } else {
+      body = '<div class="facts">' +
+          fact("Max power", A.maxKw(st) + " kW") + fact("Price", A.priceLabel() + " so'm / kWh") +
+          fact("Available", '<span class="st-avail k-' + s.kind + '"><i></i>' + avail + "</span>") + fact("Hours", A.esc(st.hours)) +
+        "</div>" +
+        (st.amenities.length ? '<div class="tags">' + st.amenities.map(function (a) { return '<span class="tag">' + A.esc(a) + "</span>"; }).join("") + "</div>" : "");
+    }
+    function act(inner, label, attrs) { return "<" + (attrs.indexOf("href") === -1 ? 'button type="button"' : "a") + ' class="st-act" ' + attrs + ">" + inner + "<span>" + label + "</span></" + (attrs.indexOf("href") === -1 ? "button" : "a") + ">"; }
     return '<div class="grab"></div>' +
-      '<div class="st-head"><span class="grow"><h2 class="panel-title" id="st-title">' + A.esc(st.name) + '</h2><span class="t-sub">' + A.esc(st.address) + "</span></span>" +
-        '<button type="button" class="icon-btn" data-act="fav" aria-pressed="' + isFav + '" aria-label="' + (isFav ? "Remove from favorites" : "Save to favorites") + '">' + heart(isFav) + "</button>" +
+      '<div class="st-head"><span class="grow"><h2 class="panel-title" id="st-title">' + A.esc(st.name) + '</h2>' +
+        '<span class="t-sub"><span>' + A.esc(st.district) + "</span> · <span>" + A.km(dist(st)) + " km</span></span></span>" +
         '<a class="icon-btn" href="#map" aria-label="Close">' + ICON.close + "</a></div>" +
-      '<div class="checked">' + checkIcon(fresh) + A.checkedText(st) + " · " + A.esc(st.hours) + "</div>" +
       (s.warn ? '<div class="warn-box">Drivers reported this station as broken ' + A.timeAgo(st.verifiedMin) + ". Check before you drive there.</div>" : "") +
-      '<div class="info-row"><div><span class="eyebrow">Distance</span><strong>' + A.km(dist(st)) + ' km</strong></div><div><span class="eyebrow">Max power</span><strong>' + A.maxKw(st) + ' kW</strong></div><div><span class="eyebrow">Per kWh</span><strong>' + A.priceLabel() + "</strong></div></div>" +
-      '<div><h3 class="sec">Connectors</h3>' + st.connectors.map(connRow).join("") + "</div>" +
-      (st.amenities.length ? '<div class="tags">' + st.amenities.map(function (a) { return '<span class="tag">' + A.esc(a) + "</span>"; }).join("") + "</div>" : "") +
-      (sent[st.id]
-        ? '<div class="report done">Thanks! Other drivers now see your report.</div>'
-        : '<div class="report"><span class="t-sub">Is this station working right now?</span><div class="row">' +
-          '<button type="button" class="m-chip" data-act="report" data-status="ok">Works</button>' +
-          '<button type="button" class="m-chip" data-act="report" data-status="busy">Busy</button>' +
-          '<button type="button" class="m-chip" data-act="report" data-status="broken">Broken</button></div></div>') +
-      '<div class="panel-actions"><div class="row">' +
-        // Opens the route in Yandex Maps (the app if the phone has it), not the full website's route page.
-        '<a class="btn btn-soft" href="https://yandex.uz/maps/?rtext=~' + st.lat + "%2C" + st.lng + '&amp;rtt=auto" target="_blank" rel="noopener">' + ICON.nav + "Navigate</a>" +
-        (s.cta === "charge" ? '<a class="btn btn-soft" href="../reserve.html?station=' + st.id + '">' + ICON.clock + "Reserve</a>" : "") +
-      "</div>" + cta + "</div>";
+      '<div class="st-acts">' +
+        // Navigate opens the route in Yandex Maps (the app if the phone has it).
+        act(ICON.nav, "Navigate", 'href="' + routeUrl(st) + '" target="_blank" rel="noopener"') +
+        (s.cta === "charge" ? act(ICON.clock, "Reserve", 'href="../reserve.html?station=' + st.id + '"') : act(ICON.clock, "Queue", 'href="../reserve.html?station=' + st.id + '&amp;mode=queue"')) +
+        act(heart(isFav), isFav ? "Saved" : "Save", 'data-act="fav" aria-pressed="' + isFav + '"') +
+      "</div>" + cta +
+      '<div class="st-tabs" role="tablist">' + tabs.map(function (t) {
+        return '<button type="button" role="tab" aria-selected="' + (stTab === t[0]) + '" data-act="tab" data-tab-id="' + t[0] + '">' + t[1] + "</button>";
+      }).join("") + "</div>" +
+      '<div class="st-body" role="tabpanel">' + body + "</div>";
   }
   function openStation(id, fly) {
     var st = findStation(id);
     if (!st) { go("#map"); A.toast("That station isn't on the map"); return; }
     var changed = selected !== id;
+    if (changed) stTab = "overview";                   // a new station opens on Overview
     selected = id;
     A.store.set("lastStation", id);
     var panel = $("station-panel");
@@ -572,7 +637,10 @@
     var b = e.target.closest("[data-act]");
     if (!b || !selected) return;
     var id = selected;
-    if (b.dataset.act === "fav") {
+    if (b.dataset.act === "tab") {
+      stTab = b.dataset.tabId;
+      openStation(id, false);
+    } else if (b.dataset.act === "fav") {
       var i = favs.indexOf(id);
       if (i === -1) { favs.push(id); A.toast("Saved to favorites"); } else { favs.splice(i, 1); A.toast("Removed from favorites"); }
       A.store.set("favs", favs);
@@ -663,8 +731,26 @@
     stopTimer();
     go("#receipt/done");                            // the receipt opens in the app (payment sheet below)
   }
+  // The steps under the ring: what already happened (filled dot) and what comes next, with the
+  // minutes as the demo counts them. Stopping early replaces the 80% and 100% steps.
+  var lastSteps = "";
+  function stepsHTML(active, c, notify) {
+    function step(done, title, sub) {
+      return '<li class="' + (done ? "done" : "") + '"><span class="step-dot" aria-hidden="true"></span><span class="grow"><span class="t-title">' + title + '</span><span class="t-sub">' + sub + "</span></span></li>";
+    }
+    function when(target) { var m = A.minsTo(active, target); return m ? "in " + m + " min" : "Done"; }
+    var rows = step(true, "Started at " + c.from + "%", A.clock(active.startedAt));
+    if (c.stopped) rows += step(true, "Stopped at " + c.pct + "%", "Ended early");
+    else {
+      rows += step(c.pct >= 80, notify ? "80% · Telegram message" : "80%", when(80));
+      rows += step(c.done, "100% · move the car", when(100));
+    }
+    rows += step(false, A.config.idleFreeMin + " free minutes at the bay", "Then " + A.fmt(A.config.idleFeePerMin) + " so'm a minute");
+    return rows;
+  }
   // Demo session: the battery fills to 100% like a time-lapse (APP.chargeState), then the bay is free for 10 minutes.
   function renderCharging(countUp) {
+    lastSteps = "";
     var active = A.activeSession();
     var st = active && findStation(active.stationId);
     $("ch-empty").classList.toggle("hidden", !!st);
@@ -688,10 +774,10 @@
       set("ch-sub", c.stopped ? "Stopped at " + c.pct + "%" : c.done ? "Charged to 100%" : "100% in " + c.minsLeft + " min");
       $("ch-sub").style.color = c.done ? "var(--green-text)" : "";
       set("ch-energy", A.dec(c.kwh, 1));
-      set("ch-power", c.power);
-      set("ch-time", Math.floor(c.secs / 60) + ":" + String(c.secs % 60).padStart(2, "0"));
       set("ch-cost", A.costLabel(c.kwh));
       var notify = A.store.get("notify80", true);
+      var steps = stepsHTML(active, c, notify);
+      if (steps !== lastSteps) { $("ch-steps").innerHTML = steps; lastSteps = steps; }
       set("ch-notify-sub", notify ? (c.pct >= 80 ? "Telegram message sent" : "Telegram message") : "Off");
       $("ch-live").classList.toggle("is-filling", !c.done);
       if (c.pct >= 80 && notify && !active.told.n80) {
@@ -720,20 +806,29 @@
   /* ---------- Rewards and coupons (js/rewards.js) ---------- */
   var R = window.Rewards;
   function chargesText(n) { return n === 1 ? "You have 1 charge" : "You have " + n + " charges"; }
+  function moreText(left) { return left === 1 ? "1 more charge" : left + " more charges"; }
+  // Top: the next reward you are working towards, with one segment per charge. Below: every reward,
+  // with "Get" once you have enough charges. The treats are line drawings (Rewards.icon), not stickers.
   function renderRewards() {
     var n = R.charges();
-    $("rw-count").textContent = chargesText(n);
-    $("rw-offers").innerHTML = R.partners.map(function (p) {
-      var dots = "", left = p.cost - n;
-      for (var i = 0; i < p.cost; i++) dots += '<i class="' + (i < n ? "on" : "") + '"></i>';
-      return '<div class="rw-offer tone-' + p.tone + '">' +
-        '<span class="rw-emoji" aria-hidden="true">' + p.emoji + "</span>" +
-        '<strong class="rw-name">' + A.esc(p.reward) + "</strong>" +
-        '<span class="t-sub" translate="no">' + A.esc(p.venue) + "</span>" +
-        '<span class="rw-dots" aria-hidden="true">' + dots + "</span>" +
-        (left <= 0
-          ? '<button type="button" class="btn btn-dark sm" data-take="' + p.id + '">Get for ' + p.cost + " charges</button>"
-          : '<button type="button" class="btn sm" disabled>' + (left === 1 ? "1 more charge" : left + " more charges") + "</button>") +
+    var byCost = R.partners.slice().sort(function (a, b) { return a.cost - b.cost; });
+    var next = byCost.filter(function (p) { return p.cost > n; })[0];
+    var goal = next || byCost[byCost.length - 1], segs = "";
+    for (var i = 0; i < goal.cost; i++) segs += '<i class="' + (i < n ? "on" : "") + '"></i>';
+    $("rw-next").innerHTML =
+      '<div class="rw-next-top"><span class="rw-next-label">' + (next ? "Next reward" : "All rewards are ready") + "</span>" +
+        '<span class="rw-next-count" id="rw-count">' + chargesText(n) + "</span></div>" +
+      '<div class="rw-next-main"><span class="rw-next-icon">' + R.icon(goal, 26) + "</span>" +
+        '<span class="rw-next-name"><span>' + A.esc(goal.reward) + '</span> · <span translate="no">' + A.esc(goal.venue) + "</span></span></div>" +
+      '<span class="rw-segs" aria-hidden="true">' + segs + "</span>" +
+      '<span class="rw-next-left">' + (next ? moreText(next.cost - n) : "Pick one below") + "</span>";
+    $("rw-offers").innerHTML = byCost.map(function (p) {
+      var ready = n >= p.cost;
+      return '<div class="item rw-item"><span class="rw-icon" aria-hidden="true">' + R.icon(p, 22) + "</span>" +
+        '<span class="grow"><span class="t-title">' + A.esc(p.reward) + '</span><span class="t-sub"><span translate="no">' + A.esc(p.venue) + "</span> · <span>" + p.cost + " charges</span></span></span>" +
+        (ready
+          ? '<button type="button" class="btn btn-dark sm" data-take="' + p.id + '">Get</button>'
+          : '<span class="rw-of">' + Math.min(n, p.cost) + "/" + p.cost + "</span>") +
         "</div>";
     }).join("");
     var list = R.coupons();
@@ -744,7 +839,7 @@
       if (!info.ok || !p) return "";
       var pill = info.used ? '<span class="pill off">Used</span>' : info.expired ? '<span class="pill off">Expired</span>' : '<span class="pill free">Active</span>';
       var sub = info.used ? "Used · " + A.when(info.used.at) : info.expired ? "Expired" : "Valid until " + info.validUntil;
-      return '<a class="item" href="#coupon/' + c.code + '"><span class="tile sm rw-tile tone-' + p.tone + '" aria-hidden="true">' + p.emoji + "</span>" +
+      return '<a class="item" href="#coupon/' + c.code + '"><span class="rw-icon sm" aria-hidden="true">' + R.icon(p, 18) + "</span>" +
         '<span class="grow"><span class="t-title"><span>' + A.esc(p.reward) + '</span> · <span translate="no">' + A.esc(p.venue) + "</span></span>" +
         '<span class="t-sub">' + sub + "</span></span>" + pill + "</a>";
     }).join("");
@@ -774,7 +869,7 @@
     var p = info.partner, off = info.used || info.expired;
     $("coupon-panel").innerHTML =
       '<div class="grab"></div>' +
-      '<div class="cp-head"><span class="rw-emoji tile rw-tile tone-' + p.tone + '" aria-hidden="true">' + p.emoji + "</span>" +
+      '<div class="cp-head"><span class="rw-icon lg" aria-hidden="true">' + R.icon(p, 28) + "</span>" +
         '<span class="grow"><h2 class="panel-title" id="cp-title">' + A.esc(p.reward) + '</h2><span class="t-sub" translate="no">' + A.esc(p.venue) + "</span></span></div>" +
       '<div class="cp-qr' + (off ? " is-off" : "") + '">' + A.qrSvg(R.link(code)) +
         (info.used ? '<span class="cp-stamp"><span>Used</span></span>' : info.expired ? '<span class="cp-stamp grey"><span>Expired</span></span>' : "") + "</div>" +
@@ -1303,28 +1398,57 @@
   });
 
   /* ---------- Profile ---------- */
+  var THEMES = [["light", "Light"], ["dark", "Dark"], ["auto", "Auto"]];
+  var LANGS = [["uz", "Oʻzbek"], ["ru", "Русский"], ["en", "English"]];
+  function nameOf(list, id) { return (list.filter(function (x) { return x[0] === id; })[0] || list[0])[1]; }
   function renderProfile() {
     var acc = account();
-    $("p-name").textContent = acc ? acc.name : "Guest";
+    // Top right: "Sign in", or your initials and first name once signed in (demo).
+    $("p-name").textContent = acc ? acc.name.split(" ")[0] : "Log in";
     $("p-name").setAttribute("translate", acc ? "no" : "yes");
-    $("p-sync").textContent = acc ? "Telegram · synced (demo)" : "Sign in with Telegram to sync";
     $("p-avatar").classList.toggle("on", !!acc);
     if (acc) $("p-avatar").textContent = initials(acc.name);
-    else $("p-avatar").innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>';
-    var reports = A.store.get("reports", 0);
-    $("p-reports").textContent = Math.min(reports, 10) + " of 10 checks";
-    $("p-bar").style.width = "0";
-    setTimeout(function () { $("p-bar").style.width = Math.min(reports / 10, 1) * 100 + "%"; }, 80);
-    $("p-car").textContent = car.brand + " " + car.model;
-    $("p-conns").textContent = car.conns.map(function (t) { return C[t].name; }).join(" · ");
+    else $("p-avatar").innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>';
+    // The car card: name, connectors as pills, how many stations on the map fit it.
+    var carName = car.brand === "Other" ? car.model : car.brand + " " + car.model;
+    $("p-car").textContent = carName;
+    $("p-car2").textContent = carName;
+    $("p-conns").innerHTML = car.conns.map(function (t) { return "<span>" + C[t].name + "</span>"; }).join("");
+    var fit = S.filter(function (st) { return A.status(st, car).kind !== "none"; }).length;
+    $("p-fit").textContent = "Fits " + fit + " of " + S.length + " stations";
     $("p-favs").textContent = favs.length;
+    $("p-reports").textContent = Math.min(A.store.get("reports", 0), 10) + " of 10";
+    $("p-theme").textContent = nameOf(THEMES, A.store.get("theme", "light"));
+    $("p-lang").textContent = nameOf(LANGS, A.lang());
+    $("p-lang").setAttribute("translate", "no");
     var alerts = A.store.get("alerts", { n80: true, resv: true, fav: true, low: true, news: false });
     $("p-alerts").textContent = Object.keys(alerts).filter(function (k) { return alerts[k]; }).length + " on";
-    var lang = A.lang();
-    document.querySelectorAll("#view-profile [data-lang]").forEach(function (b) {
-      b.setAttribute("aria-checked", String(b.dataset.lang === lang));
-    });
   }
+  $("p-reporter").addEventListener("click", function () {
+    A.toast("Confirm a station's status on the map to earn the badge.");
+  });
+  // Theme and language open as a short list in a sheet (#theme, #language).
+  function openPicker(kind) {
+    var isTheme = kind === "theme", list = isTheme ? THEMES : LANGS;
+    var cur = isTheme ? A.store.get("theme", "light") : A.lang();
+    openPay(sheetTop(isTheme ? "Theme" : "Language", "#profile") +
+      '<div class="pay-list" role="radiogroup"' + (isTheme ? "" : ' translate="no"') + ">" + list.map(function (o) {
+        var on = o[0] === cur;
+        return '<button type="button" class="item pay-opt' + (on ? " selected" : "") + '" role="radio" aria-checked="' + on + '" data-pick-' + kind + '="' + o[0] + '">' +
+          '<span class="grow"><span class="t-title">' + o[1] + "</span>" + (o[0] === "auto" ? '<span class="t-sub">Follow the phone\'s setting</span>' : "") + "</span>" +
+          '<span class="radio-dot"></span></button>';
+      }).join("") + "</div>", "#profile");
+  }
+  $("pay-panel").addEventListener("click", function (e) {
+    var t = e.target.closest("[data-pick-theme]"), l = e.target.closest("[data-pick-language]");
+    if (t) { A.store.set("theme", t.dataset.pickTheme); applyTheme(); go("#profile"); }
+    else if (l) {
+      if (l.dataset.pickLanguage === A.lang()) { go("#profile"); return; }
+      history.replaceState(null, "", "#profile");
+      if (window.I18N) I18N.set(l.dataset.pickLanguage);   // saves it and reloads the page in that language
+      else { A.store.set("lang", l.dataset.pickLanguage); location.reload(); }
+    }
+  });
 
   /* ---------- Router ---------- */
   function route() {
@@ -1364,143 +1488,17 @@
       showView(from);
       if (from === "profile") renderProfile();
       openCar("#" + from);
-    } else if (name === "profile" || name === "account") {
+    } else if (name === "profile" || name === "account" || name === "theme" || name === "language") {
       showView("profile");
       renderProfile();
       if (name === "account") openAccount();
+      if (name === "theme" || name === "language") openPicker(name);
     } else {
       showView("map");
       if (selected) { selected = null; renderPins(); }
     }
   }
   window.addEventListener("hashchange", route);
-
-  /* ---------- Nearby sheet: drag between three heights ----------
-     peek = just the title, half = the default, full = up to the filter chips. Drag the top of the
-     sheet (handle + title) and it follows the finger; let go and it settles on the nearest height,
-     carried further by a flick. Tapping the top steps it up (or back to half from full).
-     The station list scrolls on its own. Only two list gestures move the sheet, because scrolling
-     can't use them: pulling down when the list is already at the top, and pushing up when the
-     whole list already fits. */
-  var viewMap = $("view-map"), sheetEl = $("sheet"), sheetList = $("list"), grab = $("sheet-grab");
-  var snapName = "half", sheetH = 0, snaps = null, sheetDrag = null, skipGrabClick = false;
-  function measureSnaps() {
-    var v = viewMap.getBoundingClientRect();
-    if (!v.height) return null;                          // map screen is hidden
-    var bar = document.querySelector(".tabbar").getBoundingClientRect();
-    var top = viewMap.querySelector(".m-top").getBoundingClientRect();
-    var peek = Math.round(grab.offsetHeight + (v.bottom - bar.top) + 6);
-    var full = Math.round(v.height - (top.bottom - v.top) - 8);
-    var half = Math.round(Math.min(Math.max(v.height * 0.46, peek + 140), full - 80));
-    return { peek: peek, half: half, full: full };
-  }
-  function setSheetH(h) {
-    sheetH = h;
-    viewMap.style.setProperty("--sheet-h", h + "px");
-    if (!snaps) return;
-    viewMap.classList.toggle("sheet-low", h < snaps.peek + 30);    // list hidden: only the title shows
-    viewMap.classList.toggle("sheet-high", h > snaps.half + 50);   // locate button makes way
-  }
-  function snapTo(name, instant) {
-    snaps = measureSnaps();
-    if (!snaps) return;
-    snapName = name;
-    if (instant) viewMap.classList.add("dragging");      // no slide, e.g. after a resize
-    setSheetH(snaps[name]);
-    if (instant) { void sheetEl.offsetHeight; viewMap.classList.remove("dragging"); }
-    var t = $("sheet-toggle");
-    t.setAttribute("aria-expanded", String(name === "full"));
-    t.setAttribute("aria-label", name === "full" ? "Show fewer stations" : "Show more stations");
-  }
-  function rubber(d) { return d / (1 + d / 70); }       // past either end the sheet gives less and less
-  function sheetStart(y) {
-    snaps = measureSnaps();
-    if (!snaps) return false;
-    sheetDrag = { y0: y, h0: sheetH, y: y, t: performance.now(), v: 0, moved: false };
-    viewMap.classList.add("dragging");
-    return true;
-  }
-  function sheetMove(y) {
-    var d = sheetDrag, now = performance.now();
-    if (now > d.t) d.v = 0.7 * ((d.y - y) / (now - d.t)) + 0.3 * d.v;   // px per ms, upward is positive
-    d.y = y;
-    d.t = now;
-    if (Math.abs(y - d.y0) > 4) d.moved = true;
-    var h = d.h0 + (d.y0 - y);
-    if (h > snaps.full) h = snaps.full + rubber(h - snaps.full);
-    if (h < snaps.peek) h = snaps.peek - rubber(snaps.peek - h);
-    setSheetH(h);
-  }
-  function sheetEnd() {                                  // returns true if the sheet was really dragged
-    var d = sheetDrag;
-    sheetDrag = null;
-    viewMap.classList.remove("dragging");
-    var v = performance.now() - d.t > 90 ? 0 : d.v;      // finger stopped before letting go: no flick
-    var aim = sheetH + v * 200;                          // where the flick would carry the sheet
-    var best = "half";
-    ["peek", "half", "full"].forEach(function (n) {
-      if (Math.abs(snaps[n] - aim) < Math.abs(snaps[best] - aim)) best = n;
-    });
-    snapTo(best);
-    return d.moved;
-  }
-  grab.addEventListener("pointerdown", function (e) {
-    if (e.button !== 0 || !sheetStart(e.clientY)) return;
-    sheetDrag.id = e.pointerId;
-    try { grab.setPointerCapture(e.pointerId); } catch (err) { /* old browsers: still works while over the grab */ }
-  });
-  grab.addEventListener("pointermove", function (e) {
-    if (sheetDrag && e.pointerId === sheetDrag.id) sheetMove(e.clientY);
-  });
-  function grabEnd(e) {
-    if (!sheetDrag || e.pointerId !== sheetDrag.id) return;
-    if (sheetEnd()) {                                    // a drag is not also a tap
-      skipGrabClick = true;
-      setTimeout(function () { skipGrabClick = false; }, 350);
-    }
-  }
-  grab.addEventListener("pointerup", grabEnd);
-  grab.addEventListener("pointercancel", grabEnd);
-  grab.addEventListener("click", function () {
-    if (skipGrabClick) return;
-    snapTo(snapName === "peek" ? "half" : snapName === "half" ? "full" : "half");
-  });
-  // List gestures (touch only; a mouse scrolls the list with the wheel).
-  var listTouch = null, skipListClick = false;
-  sheetList.addEventListener("touchstart", function (e) {
-    listTouch = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, mode: null } : null;
-  }, { passive: true });
-  sheetList.addEventListener("touchmove", function (e) {
-    if (!listTouch) return;
-    var t = e.touches[0], dy = t.clientY - listTouch.y;
-    if (!listTouch.mode) {
-      if (Math.abs(dy) < 3 || Math.abs(t.clientX - listTouch.x) > Math.abs(dy)) return;
-      var atTop = sheetList.scrollTop <= 0;
-      var fits = sheetList.scrollHeight <= sheetList.clientHeight + 1;
-      var takeOver = (dy > 0 && atTop) || (dy < 0 && fits && snapName !== "full");
-      listTouch.mode = takeOver && sheetStart(listTouch.y) ? "sheet" : "scroll";
-    }
-    if (listTouch.mode === "sheet") {
-      if (e.cancelable) e.preventDefault();
-      sheetMove(t.clientY);
-    }
-  }, { passive: false });
-  function listTouchEnd() {
-    if (listTouch && listTouch.mode === "sheet" && sheetDrag) {
-      skipListClick = sheetEnd();
-      setTimeout(function () { skipListClick = false; }, 350);
-    }
-    listTouch = null;
-  }
-  sheetList.addEventListener("touchend", listTouchEnd);
-  sheetList.addEventListener("touchcancel", listTouchEnd);
-  sheetList.addEventListener("click", function (e) {    // letting go after moving the sheet must not open a station
-    if (skipListClick) { e.preventDefault(); e.stopPropagation(); }
-  }, true);
-  sheetList.addEventListener("scroll", function () {     // hairline under the title once rows pass under it
-    sheetEl.classList.toggle("scrolled", sheetList.scrollTop > 2);
-  }, { passive: true });
-  window.addEventListener("resize", function () { snapTo(snapName, true); });
 
   /* ---------- Map screen controls ---------- */
   $("list").addEventListener("click", function (e) {
@@ -1523,9 +1521,6 @@
     filters.q = this.value.trim().toLowerCase();
     renderList();
   });
-  $("q").addEventListener("focus", function () {
-    snapTo("full");
-  });
   $("locate").addEventListener("click", function () {
     function useDefault() {
       if (map) map.flyTo({ center: [here.lng, here.lat], zoom: 13, duration: 800 });
@@ -1545,8 +1540,7 @@
   /* ---------- Start ---------- */
   $("car-label").textContent = A.carLabel(car);
   applyTheme();
-  renderList();
-  snapTo("half", true);                                  // before the map, so it fits the stations above the sheet
+  renderList();                                          // before the map, so it fits the stations above the cards
   initMap();
   route();
 

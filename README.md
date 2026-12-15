@@ -72,7 +72,7 @@ Every page also gets live stations through `/js/data.js`, which the server build
 | | Files | Made for |
 |---|---|---|
 | Full website | `index.html`, `map.html` … + `css/style.css`, `js/pages/*.js` | computers and tablets |
-| Mobile website | `mobile/index.html`, `mobile/mobile.css`, `mobile/mobile.js` | phones: full-screen map, bottom sheet, tab bar |
+| Mobile website | `mobile/index.html`, `mobile/mobile.css`, `mobile/mobile.js` | phones: full-screen map with station cards, tab bar |
 
 The mobile map is a vector map from [OpenFreeMap](https://openfreemap.org) (free, no key), drawn with
 MapLibre GL JS 5. Profile → Appearance switches between a light and a dark look (or follows the phone).
@@ -92,6 +92,12 @@ Payme, Click and Apple Pay (Apple's own button); Wallet → Cards adds a mock-up
 Mastercard, type any 16 digits, the expiry if you like) and picks the main one; History and receipts, including the one
 after a charge, open as sheets too. No payment screen of the phone app opens the desktop pages. Demo only: no card is
 checked or charged, and a saved card keeps just its type, last 4 digits and expiry on the phone.
+
+Layout (monochrome): the map is full screen and nearby stations are cards you swipe sideways at the bottom (the card
+in front is lit on the map; a pin brings its card forward). A station opens as a place card: Navigate, Reserve and
+Save, the main button, then Overview, Connectors and Reviews tabs. Charging shows the ring, two numbers and the steps
+(start, 80%, 100%, free minutes at the bay). Rewards show the next reward on top and every reward as a row; the treats
+are line drawings (`Rewards.icon` in `js/rewards.js`), also on the coupon and the cashier page.
 
 Every bottom panel closes with a swipe down. Profile → Guest opens a sign-in sheet (Telegram, demo: it keeps only the
 name on the phone), and Profile → Cashier page (demo) opens `mobile/cashier.html` (its Back link returns to Profile).

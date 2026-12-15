@@ -145,6 +145,11 @@
       feeMins: feeMins, fee: feeMins * CONFIG.idleFeePerMin
     };
   }
+  // Minutes (as the demo shows them) until the battery reaches `target` %; 0 once it is there.
+  function minsTo(active, target) {
+    var c = chargeState(active);
+    return c.pct >= target ? 0 : Math.max(1, Math.ceil((target - c.pct) / DEMO.pctPerSec * DEMO.lapse / 60));
+  }
   // The session in progress. One left over from long ago (an hour after its free time ended) is dropped.
   function activeSession() {
     var active = store.get("activeSession", null);
@@ -489,7 +494,7 @@
     maxKw: maxKw, status: status, colors: COLORS, priceLabel: priceLabel, costLabel: costLabel, sessionCost: sessionCost, sessionCostLabel: sessionCostLabel,
     balance: balance, addBalance: addBalance, activity: activity, addActivity: addActivity, when: when, clock: clock, dec: dec, dayMonth: dayMonth,
     lang: lang, t: function (text) { return window.I18N ? I18N.t(text) : text; },
-    newSession: newSession, chargeState: chargeState, activeSession: activeSession, stopSession: stopSession, endSession: endSession,
+    newSession: newSession, chargeState: chargeState, minsTo: minsTo, activeSession: activeSession, stopSession: stopSession, endSession: endSession,
     toast: toast, addTiles: addTiles, checkedText: checkedText, rewardCharges: rewardCharges, qrSvg: qrSvg,
     online: online, api: api, report: report, refreshStations: refreshStations, clientId: clientId
   };
