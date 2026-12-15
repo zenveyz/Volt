@@ -62,15 +62,17 @@
   }
 
   /* ---------- Screens ---------- */
-  var VIEWS = ["map", "charging", "wallet", "profile"];
+  var VIEWS = ["map", "charging", "wallet", "cards", "profile"];
+  var TAB_OF = { cards: "wallet" };                     // screens inside a tab keep that tab lit
   var currentView = null;
   function showView(name) {
     VIEWS.forEach(function (v) { $("view-" + v).classList.toggle("hidden", v !== name); });
+    var tab = TAB_OF[name] || name;
     document.querySelectorAll(".tabbar [data-tab]").forEach(function (a) {
-      if (a.dataset.tab === name) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+      if (a.dataset.tab === tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
-    currentView = name;
-    moveBubble(name);
+    currentView = tab;
+    moveBubble(tab);
     if (name === "map") snapTo(snapName, true);         // sizes are only known while the map screen shows
     if (name === "map" && map) setTimeout(function () { map.resize(); }, 60);
   }
@@ -213,12 +215,80 @@
       if (skipClick && e.target.closest("[data-tab]")) { e.preventDefault(); e.stopPropagation(); }
     }, true);
   }
+  var OVERLAYS = ["station-overlay", "coupon-overlay", "pay-overlay", "account-overlay", "scan-overlay"];
   function closeSheets() {
-    $("station-overlay").classList.add("hidden");
-    $("coupon-overlay").classList.add("hidden");
-    $("scan-overlay").classList.add("hidden");
+    OVERLAYS.forEach(function (id) { $(id).classList.add("hidden"); });
     closeCamera();
   }
+
+  /* ---------- Swipe a bottom panel down to close it ----------
+     Works on every panel (station, coupon, payments, account, station code). Pull down from anywhere
+     while the panel is scrolled to the top, or from the grab bar at any time. The panel follows the
+     finger; let go far enough (or flick) and it slides away, otherwise it springs back.
+     Closing goes to the backdrop's address, the same as tapping outside the panel. */
+  OVERLAYS.forEach(function (id) {
+    var overlay = $(id), panel = overlay.querySelector(".panel"), back = overlay.querySelector(".backdrop");
+    var d = null;
+    function clear() {
+      panel.style.transform = panel.style.transition = "";
+      back.style.opacity = back.style.transition = "";
+    }
+    function start(y, onGrab) {
+      if (!onGrab && panel.scrollTop > 0) return;        // the panel's own content scrolls first
+      d = { y0: y, y: y, t: performance.now(), v: 0, on: false, onGrab: onGrab };
+    }
+    function move(y, e) {
+      if (!d) return;
+      var dy = y - d.y0, now = performance.now();
+      if (!d.on) {
+        if (dy < 0 && !d.onGrab) { d = null; return; }   // pushing up: let the panel scroll
+        if (dy < 6) return;
+        d.on = true;
+        panel.style.transition = "none";
+      }
+      if (e.cancelable) e.preventDefault();
+      if (now > d.t) d.v = 0.7 * ((y - d.y) / (now - d.t)) + 0.3 * d.v;   // px per ms, downward is positive
+      d.y = y;
+      d.t = now;
+      var pull = Math.max(0, dy);
+      panel.style.transform = "translateY(" + pull + "px)";
+      back.style.opacity = String(Math.max(0.15, 1 - pull / Math.max(1, panel.offsetHeight)));
+    }
+    function end() {
+      if (!d) return;
+      var g = d;
+      d = null;
+      if (!g.on) return;
+      var pull = g.y - g.y0, fresh = performance.now() - g.t < 90;
+      if (pull > Math.min(130, panel.offsetHeight * 0.3) || (fresh && g.v > 0.5)) {
+        panel.style.transition = "transform .24s cubic-bezier(.4, 0, 1, 1)";
+        panel.style.transform = "translateY(100%)";
+        back.style.transition = "opacity .24s ease";
+        back.style.opacity = "0";
+        setTimeout(function () { go(back.getAttribute("href")); setTimeout(clear, 30); }, 220);
+      } else {
+        panel.style.transition = "transform .35s var(--ease)";
+        panel.style.transform = "";
+        back.style.opacity = "";
+        setTimeout(clear, 360);
+      }
+    }
+    panel.addEventListener("touchstart", function (e) {
+      if (e.touches.length === 1) start(e.touches[0].clientY, !!e.target.closest(".grab"));
+    }, { passive: true });
+    panel.addEventListener("touchmove", function (e) { if (d) move(e.touches[0].clientY, e); }, { passive: false });
+    panel.addEventListener("touchend", end);
+    panel.addEventListener("touchcancel", end);
+    // With a mouse, drag the grab bar.
+    panel.addEventListener("pointerdown", function (e) {
+      if (e.pointerType !== "mouse" || e.button !== 0 || !e.target.closest(".grab")) return;
+      start(e.clientY, true);
+      var onMove = function (ev) { move(ev.clientY, ev); };
+      var onUp = function () { window.removeEventListener("pointermove", onMove); window.removeEventListener("pointerup", onUp); end(); };
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+    });
+  });
 
   /* ---------- Nearby list ---------- */
   function renderList() {
@@ -460,7 +530,7 @@
     if (s.cta === "charge") cta = '<a class="btn btn-dark lg block" href="#charging/' + st.id + '">' + A.icon.bolt("#3DD68C", 16) + "Start charging · " + C[s.best.type].name + "</a>";
     else if (s.cta === "queue") cta = '<a class="btn btn-dark lg block" href="../reserve.html?station=' + st.id + '&amp;mode=queue">Join the queue · ~' + s.eta + " min</a>";
     else if (s.cta === "offline") cta = '<button type="button" class="btn lg block" disabled>No working connectors</button>';
-    else cta = '<a class="btn btn-soft lg block" href="../add-car.html">No connector fits your car</a>';
+    else cta = '<a class="btn btn-soft lg block" href="#car">No connector fits your car</a>';
 
     return '<div class="grab"></div>' +
       '<div class="st-head"><span class="grow"><h2 class="panel-title" id="st-title">' + A.esc(st.name) + '</h2><span class="t-sub">' + A.esc(st.address) + "</span></span>" +
@@ -478,7 +548,8 @@
           '<button type="button" class="m-chip" data-act="report" data-status="busy">Busy</button>' +
           '<button type="button" class="m-chip" data-act="report" data-status="broken">Broken</button></div></div>') +
       '<div class="panel-actions"><div class="row">' +
-        '<a class="btn btn-soft" href="../route.html?station=' + st.id + '">' + ICON.nav + "Navigate</a>" +
+        // Opens the route in Yandex Maps (the app if the phone has it), not the full website's route page.
+        '<a class="btn btn-soft" href="https://yandex.uz/maps/?rtext=~' + st.lat + "%2C" + st.lng + '&amp;rtt=auto" target="_blank" rel="noopener">' + ICON.nav + "Navigate</a>" +
         (s.cta === "charge" ? '<a class="btn btn-soft" href="../reserve.html?station=' + st.id + '">' + ICON.clock + "Reserve</a>" : "") +
       "</div>" + cta + "</div>";
   }
@@ -590,7 +661,7 @@
     if (!active) return;
     A.endSession(active);
     stopTimer();
-    location.href = "../receipt.html?done=1";
+    go("#receipt/done");                            // the receipt opens in the app (payment sheet below)
   }
   // Demo session: the battery fills to 100% like a time-lapse (APP.chargeState), then the bay is free for 10 minutes.
   function renderCharging(countUp) {
@@ -691,6 +762,10 @@
     renderRewards();
     A.toast("+1 charge (demo)");
   });
+  // Partners are chains with many branches, so the map searches for the venue around you rather than one address.
+  function venueMapUrl(venue) {
+    return "https://yandex.uz/maps/?ll=" + here.lng + "%2C" + here.lat + "&amp;z=14&amp;text=" + encodeURIComponent(venue);
+  }
   // The coupon to show at the till: QR code (opens the cashier page) and the same code as 9 digits.
   function openCoupon(code) {
     var info = R.inspect(code);
@@ -708,7 +783,8 @@
         : info.expired ? "Expired" : "Show this at the cashier. They scan the QR code or type the digits.") + "</p>" +
       (off ? "" : '<p class="cp-until">Valid until ' + info.validUntil + "</p>") +
       '<div class="panel-actions">' +
-        (off ? "" : '<a class="btn btn-soft block" href="cashier.html#c=' + code + '" target="_blank" rel="noopener">Open the cashier page (demo)</a>') +
+        // "Let's go": the venue's branches near you in Yandex Maps, where one tap builds the route.
+        (off ? "" : '<a class="btn btn-soft block" href="' + venueMapUrl(p.venue) + '" target="_blank" rel="noopener">' + ICON.nav + "Let's go</a>") +
         '<a class="btn btn-dark lg block" href="#wallet">Done</a>' +
       "</div>";
     $("coupon-overlay").classList.remove("hidden");
@@ -728,30 +804,513 @@
   });
 
   /* ---------- Wallet ---------- */
+  var PLUS = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  // One row of the activity list. "base" is where it opens: #receipt/3 from the wallet, #history/3 from History.
+  function activityRow(e, i, base) {
+    if (e.type === "topup") {
+      return '<a class="item" href="' + base + i + '"><span class="tile sm grey">' + PLUS + "</span>" +
+        '<span class="grow"><span class="t-title">Top-up · ' + A.esc(e.method) + '</span><span class="t-sub">' + A.when(e.at) + "</span></span>" +
+        '<span class="t-title green">+' + A.fmt(e.amount) + "</span></a>";
+    }
+    var st = findStation(e.stationId);
+    return '<a class="item" href="' + base + i + '"><span class="tile sm green">' + A.icon.bolt("#15A05A", 16) + "</span>" +
+      '<span class="grow"><span class="t-title">' + A.esc(st ? st.name : "Charging") + '</span><span class="t-sub">' + A.when(e.at) + " · " + A.dec(e.kwh, 1) + " kWh</span></span>" +
+      '<span class="t-title">−' + A.sessionCostLabel(e) + "</span></a>";
+  }
+  function noActivity() {
+    return '<div class="empty"><strong>No activity yet</strong><span class="t-sub">Top-ups and charging sessions show up here.</span>' +
+      '<a class="btn btn-dark sm" href="#topup">Top up</a></div>';
+  }
   function renderWallet() {
     renderRewards();
     $("w-balance").textContent = A.fmt(A.balance());
     var list = A.activity();
-    if (!list.length) {
-      $("w-activity").innerHTML = '<div class="empty"><strong>No activity yet</strong><span class="t-sub">Top-ups and charging sessions show up here.</span>' +
-        '<a class="btn btn-dark sm" href="../topup.html">Top up</a></div>';
+    $("w-activity").innerHTML = list.length
+      ? list.slice(0, 10).map(function (e, i) { return activityRow(e, i, "#receipt/"); }).join("")
+      : noActivity();
+  }
+  $("w-auto").addEventListener("click", function () {
+    A.toast("Auto top-up is coming soon");
+  });
+
+  /* ---------- Payments inside the app: top up, cards, history, receipts ----------
+     The phone app never sends you to the full website to pay. Everything opens in #pay-panel:
+       #topup          amount + saved card, Payme or Click, and Apple Pay (Apple's own button)
+       #topup/add      add a card while topping up (it is picked for this top-up)
+       #cards          the Cards screen; #cards/add adds a card there
+       #history        every top-up and charge; #history/3 or #receipt/3 opens one receipt
+       #receipt/done   the receipt straight after a charge (Done goes back to the map)
+     Demo only: no money moves and no card is checked or charged. A saved card keeps only its brand,
+     last 4 digits and expiry on this phone, like the token a payment provider gives back after the
+     SMS check. The full number is cleared from the page as soon as it has been read. */
+  var AMOUNTS = [50000, 100000, 200000, 500000];
+  var WALLET_APPS = [{ id: "Payme", letter: "P" }, { id: "Click", letter: "C" }];
+  var tp = { amt: 100000, busy: false };
+
+  function cards() { return A.store.get("cards", []); }
+  function findCard(id) { return cards().filter(function (c) { return c.id === id; })[0] || null; }
+  function cardLabel(c) { return c.brand + " •• " + c.last4; }
+  // What a top-up uses: "card:<id>", "Payme" or "Click". The main card (first in the list) unless you picked something else.
+  function payWith() {
+    var w = A.store.get("payWith", "");
+    if (/^card:/.test(w) && findCard(w.slice(5))) return w;
+    if (w === "Payme" || w === "Click") return w;
+    var list = cards();
+    return list.length ? "card:" + list[0].id : "Payme";
+  }
+  function payLabel(w) { var c = /^card:/.test(w) && findCard(w.slice(5)); return c ? cardLabel(c) : w; }
+  function brandClass(brand) { return "b-" + String(brand).toLowerCase(); }
+  function cardBrand(digits) {
+    if (/^8600/.test(digits)) return "Uzcard";
+    if (/^9860/.test(digits)) return "Humo";
+    if (/^4/.test(digits)) return "Visa";
+    if (/^(5[1-5]|2[2-7])/.test(digits)) return "Mastercard";
+    return "";
+  }
+  function cardSub(c) { return c.exp ? "Expires " + c.exp : "Demo card"; }
+  // A small card picture: the brand's colours and its name in words (no logos).
+  function miniCard(c) {
+    return '<span class="cc-mini ' + brandClass(c.brand) + '" aria-hidden="true" translate="no">' + (c.brand === "Mastercard" ? "MC" : A.esc(c.brand)) + "</span>";
+  }
+  function busy(btn, on, label) {                       // spinner on a button while "the provider" works
+    btn.disabled = on;
+    btn.classList.toggle("is-busy", on);
+    if (on) btn.innerHTML = '<span class="spinner"></span>' + A.esc(label);
+    else btn.textContent = label;
+  }
+  function openPay(html, back) {
+    $("pay-backdrop").setAttribute("href", back);
+    var panel = $("pay-panel");
+    panel.innerHTML = html;
+    panel.scrollTop = 0;
+    $("pay-overlay").classList.remove("hidden");
+  }
+  function sheetTop(title, back) {
+    return '<div class="grab"></div><div class="sheet-top"><h2 class="panel-title" id="pay-title">' + title + "</h2>" +
+      '<a class="icon-btn" href="' + back + '" aria-label="Close">' + ICON.close + "</a></div>";
+  }
+
+  /* Top up */
+  function payButtonText() { return "Pay " + A.fmt(tp.amt) + " so'm"; }
+  function openTopup() {
+    tp.busy = false;
+    var w = payWith(), list = cards();
+    function row(id, icon, title, sub) {
+      var on = w === id;
+      return '<button type="button" class="item pay-opt' + (on ? " selected" : "") + '" role="radio" aria-checked="' + on + '" data-pay="' + id + '">' + icon +
+        '<span class="grow"><span class="t-title" translate="no">' + A.esc(title) + '</span><span class="t-sub">' + sub + "</span></span>" +
+        '<span class="radio-dot"></span></button>';
+    }
+    // Your own cards first (one tap, like Apple Pay), then the wallet apps.
+    var mine = list.map(function (c, i) {
+      return row("card:" + c.id, miniCard(c), cardLabel(c), (i === 0 ? "Main card · " : "") + cardSub(c));
+    }).join("");
+    var apps = WALLET_APPS.map(function (m) {
+      return row(m.id, '<span class="tile sm grey pay-letter" aria-hidden="true">' + m.letter + "</span>", m.id, "Wallet app");
+    }).join("");
+    var dark = document.documentElement.getAttribute("data-theme") === "dark";
+    var apLang = A.lang() === "ru" ? ' locale="ru-RU"' : A.lang() === "uz" ? ' type="plain"' : ' locale="en-US"';
+    openPay(sheetTop("Top up", "#wallet") +
+      '<p class="t-sub tp-bal"><span>Balance</span> <b><span translate="no">' + A.fmt(A.balance()) + "</span> so'm</b></p>" +
+      '<div class="tp-amounts" role="radiogroup" aria-label="Amount">' + AMOUNTS.map(function (v) {
+        return '<button type="button" class="tp-amt" role="radio" aria-checked="' + (tp.amt === v) + '" data-amt="' + v + '">' + A.fmt(v) + "</button>";
+      }).join("") + "</div>" +
+      '<label class="field"><span>Other amount</span><input id="tp-custom" type="text" inputmode="numeric" autocomplete="off" placeholder="Enter amount" value="' + (AMOUNTS.indexOf(tp.amt) === -1 ? tp.amt : "") + '"></label>' +
+      '<div class="pay-groups" role="radiogroup" aria-label="Pay with">' +
+        '<h3 class="sec">Top up with your card</h3>' +
+        '<div class="pay-list">' + mine +
+          '<a class="item add-row" href="#topup/add"><span class="tile sm green">' + PLUS + '</span><span class="grow"><span class="t-title normal">Add a card</span>' +
+          (list.length ? "" : '<span class="t-sub">Pay in one tap next time</span>') + "</span></a></div>" +
+        '<h3 class="sec">Other ways to pay</h3>' +
+        '<div class="pay-list">' + apps + "</div></div>" +
+      '<button class="btn btn-dark lg block" type="button" id="tp-pay">' + payButtonText() + "</button>" +
+      '<div class="ap-wrap' + (window.customElements && customElements.get("apple-pay-button") ? "" : " hidden") + '" id="ap-wrap">' +
+        '<div class="or-rule"><span>or</span></div>' +
+        '<apple-pay-button id="apple-pay" buttonstyle="' + (dark ? "white" : "black") + '" type="top-up"' + apLang + "></apple-pay-button></div>" +
+      '<p class="t-sub small tp-note">Example flow: no real money moves.</p>', "#wallet");
+  }
+  function setAmount(v) {
+    tp.amt = v;
+    document.querySelectorAll("#pay-panel [data-amt]").forEach(function (b) { b.setAttribute("aria-checked", String(Number(b.dataset.amt) === v)); });
+    var btn = $("tp-pay");
+    if (btn && !tp.busy) btn.textContent = payButtonText();
+  }
+  function amountOk() {
+    if (tp.amt >= 1000 && tp.amt <= 10000000) return true;
+    A.toast(tp.amt < 1000 ? "Enter an amount of at least 1 000 so'm" : "The amount must be from 1 000 to 10 000 000 so'm");
+    return false;
+  }
+  function topupDone(amount, label) {
+    A.addBalance(amount);
+    A.addActivity({ type: "topup", amount: amount, method: label });
+    renderWallet();
+    openPay('<div class="grab"></div><div class="pay-done">' +
+      '<span class="done-tick">' + A.icon.check(30) + "</span>" +
+      '<h2 class="panel-title" id="pay-title">Wallet topped up</h2>' +
+      '<p class="t-sub">+' + A.fmt(amount) + " so'm via " + A.esc(label) + " · New balance " + A.fmt(A.balance()) + " so'm</p></div>" +
+      '<a class="btn btn-dark lg block" href="#wallet">Done</a>', "#wallet");
+  }
+  $("pay-panel").addEventListener("click", function (e) {
+    var amt = e.target.closest("[data-amt]");
+    if (amt) { $("tp-custom").value = ""; setAmount(Number(amt.dataset.amt)); return; }
+    var opt = e.target.closest("[data-pay]");
+    if (opt && !tp.busy) {
+      A.store.set("payWith", opt.dataset.pay);
+      document.querySelectorAll("#pay-panel [data-pay]").forEach(function (b) {
+        var on = b === opt;
+        b.classList.toggle("selected", on);
+        b.setAttribute("aria-checked", String(on));
+      });
       return;
     }
-    $("w-activity").innerHTML = list.slice(0, 10).map(function (e, i) {
-      if (e.type === "topup") {
-        return '<a class="item" href="../topup.html"><span class="tile sm grey"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>' +
-          '<span class="grow"><span class="t-title">Top-up · ' + A.esc(e.method) + '</span><span class="t-sub">' + A.when(e.at) + "</span></span>" +
-          '<span class="t-title green">+' + A.fmt(e.amount) + "</span></a>";
-      }
-      var st = findStation(e.stationId);
-      return '<a class="item" href="../receipt.html?i=' + i + '"><span class="tile sm green">' + A.icon.bolt("#15A05A", 16) + "</span>" +
-        '<span class="grow"><span class="t-title">' + A.esc(st ? st.name : "Charging") + '</span><span class="t-sub">' + A.when(e.at) + " · " + e.kwh.toFixed(1) + " kWh</span></span>" +
-        '<span class="t-title">−' + A.sessionCostLabel(e) + "</span></a>";
-    }).join("");
+    if (e.target.closest("#tp-pay")) {
+      if (tp.busy || !amountOk()) return;
+      var w = payWith(), label = payLabel(w), amount = tp.amt, btn = $("tp-pay");
+      tp.busy = true;
+      // A saved card pays in one tap (the provider keeps a token); Payme and Click would open their app to confirm.
+      busy(btn, true, /^card:/.test(w) ? "Paying…" : "Paying with " + label + "…");
+      setTimeout(function () { tp.busy = false; topupDone(amount, label); }, 1300);
+      return;
+    }
+    var share = e.target.closest("[data-share]");
+    if (share) shareReceipt(share.dataset.share);
+  });
+  $("pay-panel").addEventListener("input", function (e) {
+    if (e.target.id === "tp-custom") {
+      var d = e.target.value.replace(/\D/g, "").slice(0, 8);
+      e.target.value = d;
+      var v = parseInt(d, 10);
+      if (v > 0) setAmount(v); else if (!d) setAmount(100000);
+    } else if (e.target.id === "ac-num") {
+      var n = e.target.value.replace(/\D/g, "").slice(0, 16);
+      e.target.value = n.replace(/(\d{4})(?=\d)/g, "$1 ");
+      if (!acPicked && cardBrand(n)) acBrand = cardBrand(n);   // 8600… looks like Uzcard, 9860… like Humo
+      $("ac-num-f").classList.remove("invalid");
+      previewCard();
+    } else if (e.target.id === "ac-exp") {
+      var x = e.target.value.replace(/\D/g, "").slice(0, 4);
+      e.target.value = x.length > 2 ? x.slice(0, 2) + "/" + x.slice(2) : x;
+      $("ac-exp-f").classList.remove("invalid");
+      previewCard();
+    }
+  });
+  // Apple Pay: the SDK loads after the page, so its button may appear once the sheet is already open.
+  if (window.customElements) customElements.whenDefined("apple-pay-button").then(function () {
+    var wrap = $("ap-wrap");
+    if (wrap) wrap.classList.remove("hidden");
+  });
+  $("pay-panel").addEventListener("click", function (e) {
+    if (!e.target.closest("apple-pay-button")) return;
+    var wrap = $("ap-wrap"), amount = tp.amt;
+    if (tp.busy || !amountOk()) return;
+    tp.busy = true;
+    wrap.classList.add("is-busy");
+    setTimeout(function () { tp.busy = false; topupDone(amount, "Apple Pay"); }, 1300);
+  });
+
+  /* Add a card (a mock-up for the demo): pick the type, type the number, the expiry if you like.
+     The card picture on top fills in as you type. Any 16 digits work; nothing is checked. */
+  var BRANDS = ["Uzcard", "Humo", "Visa", "Mastercard"];
+  var acBrand = "Uzcard", acPicked = false;            // acPicked: the type was chosen by hand, so typing won't change it
+  function previewCard() {
+    var digits = ($("ac-num").value || "").replace(/\D/g, "");
+    var shown = (digits + "••••••••••••••••").slice(0, 16).replace(/(.{4})(?=.)/g, "$1 ");
+    var pic = $("ac-preview");
+    pic.className = "bank-card still " + brandClass(acBrand);
+    pic.querySelector(".bc-brand").textContent = acBrand;
+    pic.querySelector(".bc-num").textContent = shown;
+    pic.querySelector(".bc-exp").textContent = $("ac-exp").value || "MM/YY";
+    document.querySelectorAll("#ac-types [data-type]").forEach(function (b) { b.setAttribute("aria-checked", String(b.dataset.type === acBrand)); });
   }
+  function openAddCard(back) {
+    acBrand = "Uzcard";
+    acPicked = false;
+    openPay('<form id="ac-form" class="ac-form" novalidate data-back="' + back + '">' + sheetTop("Add a card", back) +
+      '<div class="bank-card still b-uzcard" id="ac-preview" aria-hidden="true" translate="no"><div class="bc-top"><span class="bc-chip"></span><span class="bc-brand">Uzcard</span></div>' +
+        '<div class="bc-num">•••• •••• •••• ••••</div><div class="bc-bottom"><span></span><span class="bc-exp">MM/YY</span></div></div>' +
+      '<div class="ac-types" id="ac-types" role="radiogroup" aria-label="Card type">' + BRANDS.map(function (b) {
+        return '<button type="button" role="radio" aria-checked="' + (b === acBrand) + '" data-type="' + b + '">' + miniCard({ brand: b }) + '<span translate="no">' + b + "</span></button>";
+      }).join("") + "</div>" +
+      '<label class="field" id="ac-num-f"><span>Card number</span><input id="ac-num" type="text" inputmode="numeric" autocomplete="cc-number" placeholder="0000 0000 0000 0000" maxlength="19"></label>' +
+      '<label class="field" id="ac-exp-f"><span>Expires (optional)</span><input id="ac-exp" type="text" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/YY" maxlength="5"></label>' +
+      '<button class="btn btn-dark lg block" type="submit" id="ac-save">Add card</button>' +
+      '<p class="t-sub small tp-note">Demo: no card is checked or charged. Only the last 4 digits and the expiry stay on this phone.</p>' +
+      "</form>", back);
+    setTimeout(function () { var i = $("ac-num"); if (i) i.focus(); }, 350);
+  }
+  $("pay-panel").addEventListener("click", function (e) {
+    var b = e.target.closest("#ac-types [data-type]");
+    if (!b) return;
+    acBrand = b.dataset.type;
+    acPicked = true;
+    previewCard();
+  });
+  $("pay-panel").addEventListener("submit", function (e) {
+    if (e.target.id !== "ac-form") return;
+    e.preventDefault();
+    var back = e.target.dataset.back, save = $("ac-save");
+    var digits = $("ac-num").value.replace(/\D/g, ""), exp = $("ac-exp").value;
+    if (save.disabled) return;
+    if (digits.length !== 16) {
+      $("ac-num-f").classList.add("invalid");
+      A.toast("Enter all 16 digits of the card");
+      $("ac-num").focus();
+      return;
+    }
+    if (exp && !/^(0[1-9]|1[0-2])\/\d{2}$/.test(exp)) {
+      $("ac-exp-f").classList.add("invalid");
+      A.toast("Check the expiry date, for example 08/29");
+      $("ac-exp").focus();
+      return;
+    }
+    var c = { brand: acBrand, last4: digits.slice(-4), exp: exp };
+    $("ac-num").value = "";                               // the full number is not kept anywhere
+    busy(save, true, "Processing…");
+    setTimeout(function () {
+      var list = cards();
+      if (!$("ac-form")) return;                          // the sheet was closed meanwhile
+      var same = list.filter(function (x) { return x.brand === c.brand && x.last4 === c.last4 && x.exp === c.exp; })[0];
+      if (same) {
+        A.toast("This card is already added");
+      } else {
+        same = { id: Date.now().toString(36), brand: c.brand, last4: c.last4, exp: c.exp };
+        list.push(same);                                  // the first card you add is the main one
+        A.store.set("cards", list);
+        A.toast("Card added");
+      }
+      if (back === "#topup") A.store.set("payWith", "card:" + same.id);   // added while topping up: pay with it
+      go(back);
+    }, 800);
+  });
+
+  /* Cards screen */
+  function renderCards() {
+    var list = cards();
+    // Every card as a picture you can swipe through; the first one is the main card.
+    $("cards-main").innerHTML = list.length
+      ? '<div class="card-row-pics' + (list.length === 1 ? " one" : "") + '">' + list.map(function (c, i) {
+          return '<div class="bank-card ' + brandClass(c.brand) + '" translate="no"><div class="bc-top"><span class="bc-chip"></span><span class="bc-brand">' + A.esc(c.brand) + "</span></div>" +
+            '<div class="bc-num">•••• •••• •••• ' + A.esc(c.last4) + '</div><div class="bc-bottom"><span translate="yes">' + (i === 0 ? "Main card" : "") + "</span><span>" + A.esc(c.exp) + "</span></div></div>";
+        }).join("") + "</div>"
+      : '<a class="bank-card empty-card" href="#cards/add"><span class="t-title">No cards yet</span><span class="t-sub">Add a card to top up in one tap.</span></a>';
+    $("cards-list").innerHTML = list.map(function (c, i) {
+      return '<div class="item card-row">' + miniCard(c) +
+        '<span class="grow"><span class="t-title" translate="no">' + A.esc(cardLabel(c)) + '</span><span class="t-sub">' + A.esc(cardSub(c)) + "</span></span>" +
+        (i === 0 ? '<span class="pill free">Primary</span>' : '<button type="button" class="pill-btn" data-main="' + c.id + '">Make main</button>') +
+        '<button type="button" class="icon-btn sm" data-remove="' + c.id + '" aria-label="Remove ' + A.esc(cardLabel(c)) + '">' +
+          '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div>';
+    }).join("") +
+      '<a class="item green add-row" href="#cards/add"><span class="tile sm green">' + PLUS + '</span><span class="grow"><span class="t-title normal">Add a card</span></span></a>';
+  }
+  $("cards-list").addEventListener("click", function (e) {
+    var mk = e.target.closest("[data-main]"), rm = e.target.closest("[data-remove]");
+    if (!mk && !rm) return;
+    var list = cards(), id = (mk || rm).dataset[mk ? "main" : "remove"];
+    var c = list.filter(function (x) { return x.id === id; })[0];
+    if (!c) return;
+    list = list.filter(function (x) { return x.id !== id; });
+    if (mk) { list.unshift(c); A.store.set("payWith", "card:" + c.id); A.toast("Main card · " + cardLabel(c)); }
+    else A.toast("Card removed · " + cardLabel(c));
+    A.store.set("cards", list);
+    renderCards();
+  });
+
+  /* History and receipts */
+  function openHistory() {
+    var list = A.activity();
+    openPay(sheetTop("History", "#wallet") +
+      '<div class="pay-list">' + (list.length ? list.map(function (e, i) { return activityRow(e, i, "#history/"); }).join("") : noActivity()) + "</div>", "#wallet");
+  }
+  function kv(label, value) { return '<div class="kv"><span>' + label + "</span><span>" + value + "</span></div>"; }
+  function openReceipt(e, back, justDone) {
+    if (!e) { go(back); return; }
+    var no = (e.type === "topup" ? "T-" : "R-") + String(e.at).slice(-8);
+    if (e.type === "topup") {
+      openPay(sheetTop("Receipt", back) +
+        '<div class="rc-total"><span class="t-sub">Top-up</span><strong class="green">+' + A.fmt(e.amount) + " <small>so'm</small></strong></div>" +
+        '<div class="kv-list">' + kv("Paid with", '<span translate="no">' + A.esc(e.method) + "</span>") + kv("Time", A.when(e.at)) + kv("Receipt", no) + "</div>" +
+        '<a class="btn btn-dark lg block" href="' + back + '">Done</a>', back);
+      return;
+    }
+    var st = findStation(e.stationId), conn = C[e.connType] ? C[e.connType].name : "";
+    var started = e.startedAt || e.at - e.secs * 1000;
+    openPay('<div class="grab"></div>' +
+      (justDone
+        ? '<div class="pay-done"><span class="done-tick">' + A.icon.check(30) + '</span><h2 class="panel-title" id="pay-title">Charging complete</h2></div>'
+        : '<div class="sheet-top"><h2 class="panel-title" id="pay-title">Receipt</h2><a class="icon-btn" href="' + back + '" aria-label="Close">' + ICON.close + "</a></div>") +
+      '<p class="t-sub rc-head">' + A.esc(st ? st.name : "Charging") + " · " + conn + " · Bay " + (e.bay || 1) + " · " + A.when(e.at) + "</p>" +
+      '<div class="rc-total"><span class="t-sub">Total paid</span><strong>' + A.sessionCostLabel(e) + " <small>so'm</small></strong></div>" +
+      '<div class="kv-list">' +
+        kv("Energy", A.dec(e.kwh, 1) + " kWh") +
+        kv("Duration", Math.floor(e.secs / 60) + ":" + String(e.secs % 60).padStart(2, "0")) +
+        kv("Battery", e.from + "% → " + e.to + "%") +
+        kv("Price", A.priceLabel() + " so'm / kWh") +
+        (e.idleFee ? kv("Idle fee", A.fmt(e.idleFee) + " so'm · " + e.idleMins + " min") : "") +
+        (e.stamp ? '<div class="kv"><span>Rewards</span><a class="green" href="#rewards">+1 charge' + (justDone ? " · you have " + A.rewardCharges() : "") + "</a></div>" : "") +
+        kv("Paid with", "Wallet") +
+        kv("Started · Ended", A.clock(started) + " · " + A.clock(e.at)) +
+        kv("Receipt", no) +
+      "</div>" +
+      '<div class="panel-actions"><div class="row">' +
+        '<button type="button" class="btn btn-soft" data-share="' + e.at + '">Share</button>' +
+        '<a class="btn btn-dark" href="' + back + '">Done</a></div></div>', back);
+  }
+  function shareReceipt(at) {
+    var e = A.activity().filter(function (x) { return String(x.at) === String(at); })[0];
+    if (!e) return;
+    var st = findStation(e.stationId);
+    var text = A.t(A.config.brand + " receipt: " + (st ? st.name : "") + ", " + A.dec(e.kwh, 1) + " kWh, " + Math.floor(e.secs / 60) + ":" + String(e.secs % 60).padStart(2, "0"));
+    if (navigator.share) navigator.share({ title: A.t("Charging receipt"), text: text }).catch(function () { /* closed */ });
+    else if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function () { A.toast("Receipt summary copied"); }, function () { A.toast(text); });
+    else A.toast(text);
+  }
+
+  /* ---------- My car (#car): brand, model and connectors, inside the app ----------
+     Picking a brand fills in its usual connectors and suggests popular models; you can change both.
+     The card on top says how many stations on the map fit as you go. Saved as "car", like the full website. */
+  var CAR_BRANDS = [
+    { name: "BYD", models: ["Song Plus", "Han", "Seal", "Atto 3"], conns: ["gbt", "type2"] },
+    { name: "Zeekr", models: ["001", "7X", "X"], conns: ["gbt", "type2"] },
+    { name: "Chery", models: ["eQ7"], conns: ["gbt", "type2"] },
+    { name: "Changan", models: ["Deepal S7"], conns: ["gbt", "type2"] },
+    { name: "Li Auto", models: ["L7", "L9"], conns: ["gbt", "type2"] },
+    { name: "Hyundai", models: ["Ioniq 5", "Ioniq 6", "Kona Electric"], conns: ["ccs2", "type2"] },
+    { name: "Kia", models: ["EV6", "EV9"], conns: ["ccs2", "type2"] },
+    { name: "Tesla", models: ["Model 3", "Model Y"], conns: ["ccs2", "type2"] },
+    { name: "Other", models: [], conns: null }
+  ];
+  var CAR_ICON = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/></svg>';
+  var carDraft = null, carBack = "#map";
+  function carBrand(name) { return CAR_BRANDS.filter(function (b) { return b.name === name; })[0] || CAR_BRANDS[CAR_BRANDS.length - 1]; }
+  function openCar(back) {
+    carBack = back;
+    carDraft = { brand: carBrand(car.brand).name, model: car.model, conns: car.conns.slice() };
+    openPay(sheetTop("My car", back) +
+      '<div class="car-preview"><span class="tile dark">' + CAR_ICON + '</span>' +
+        '<span class="grow"><strong id="car-title"></strong><span class="t-sub" id="car-conns"></span></span>' +
+        '<span class="car-fit"><b id="car-fit"></b><span class="t-sub">example stations fit this car</span></span></div>' +
+      '<h3 class="sec">Brand</h3>' +
+      '<div class="chip-wrap" id="car-brands" role="radiogroup" aria-label="Brand">' + CAR_BRANDS.map(function (b) {
+        return '<button type="button" class="chip" role="radio" data-car-brand="' + A.esc(b.name) + '"' + (b.name === "Other" ? "" : ' translate="no"') + ">" + A.esc(b.name) + "</button>";
+      }).join("") + "</div>" +
+      '<label class="field"><span>Model</span><input id="car-model" type="text" autocomplete="off" maxlength="30" placeholder="e.g. Song Plus" value="' + A.esc(carDraft.model) + '"></label>' +
+      '<div class="chip-wrap" id="car-models"></div>' +
+      '<h3 class="sec">Connectors your car supports</h3>' +
+      '<div class="conn-grid" id="car-conns-pick">' + Object.keys(C).map(function (id) {
+        return '<button type="button" class="conn-opt" aria-pressed="false" data-car-conn="' + id + '"><span class="conn-tick">' + A.icon.check(11) + "</span>" +
+          '<strong translate="no">' + C[id].name + '</strong><span class="t-sub">' + C[id].note + "</span></button>";
+      }).join("") + "</div>" +
+      '<button class="btn btn-dark lg block" type="button" id="car-save">Save car</button>', back);
+    updateCar();
+  }
+  function updateCar() {
+    var d = carDraft, b = carBrand(d.brand), model = d.model.trim();
+    $("car-title").textContent = ((d.brand === "Other" ? "" : d.brand + " ") + model).trim() || "Your car";
+    $("car-conns").textContent = d.conns.length ? d.conns.map(function (id) { return C[id].name; }).join(" · ") : "No connectors picked";
+    $("car-fit").textContent = (d.conns.length ? S.filter(function (st) { return A.status(st, d).kind !== "none"; }).length : 0) + " / " + S.length;
+    document.querySelectorAll("#car-brands [data-car-brand]").forEach(function (x) { x.setAttribute("aria-checked", String(x.dataset.carBrand === d.brand)); });
+    $("car-models").innerHTML = b.models.map(function (m) {
+      return '<button type="button" class="chip sm" aria-pressed="' + (m === model) + '" data-car-model="' + A.esc(m) + '" translate="no">' + A.esc(m) + "</button>";
+    }).join("");
+    document.querySelectorAll("#car-conns-pick [data-car-conn]").forEach(function (x) { x.setAttribute("aria-pressed", String(d.conns.indexOf(x.dataset.carConn) !== -1)); });
+    var ok = d.conns.length > 0, save = $("car-save");
+    save.disabled = !ok;
+    save.textContent = ok ? "Save car" : "Pick at least one connector";
+  }
+  $("pay-panel").addEventListener("click", function (e) {
+    if (!carDraft || !$("car-save")) return;
+    var d = carDraft, el;
+    if ((el = e.target.closest("[data-car-brand]"))) {
+      if (el.dataset.carBrand === d.brand) return;
+      var b = carBrand(el.dataset.carBrand);
+      d.brand = b.name;
+      d.model = b.models[0] || "";
+      $("car-model").value = d.model;
+      if (b.conns) d.conns = b.conns.slice();            // the brand's usual connectors; you can change them
+      updateCar();
+    } else if ((el = e.target.closest("[data-car-model]"))) {
+      d.model = el.dataset.carModel;
+      $("car-model").value = d.model;
+      updateCar();
+    } else if ((el = e.target.closest("[data-car-conn]"))) {
+      var i = d.conns.indexOf(el.dataset.carConn);
+      if (i === -1) d.conns.push(el.dataset.carConn); else d.conns.splice(i, 1);
+      updateCar();
+    } else if (e.target.closest("#car-save")) {
+      if (!d.conns.length) return;
+      car = { brand: d.brand, model: d.model.trim() || "Model", conns: d.conns.slice() };
+      A.store.set("car", car);
+      carDraft = null;
+      $("car-label").textContent = A.carLabel(car);
+      renderList();
+      renderPins();
+      A.toast("Car saved");
+      go(carBack);
+    }
+  });
+  $("pay-panel").addEventListener("input", function (e) {
+    if (e.target.id !== "car-model" || !carDraft) return;
+    carDraft.model = e.target.value;
+    updateCar();
+  });
+
+  /* ---------- Account: sign in with Telegram (demo) ----------
+     A real version opens the Volt bot (APP.config.telegramBot); the bot shares the phone number and the
+     wallet, cards and car sync to every phone. Here "signing in" only keeps the name on this phone. */
+  var TG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m21 4-18 7 6 2 2 6 3-4 5 4 2-15z"/></svg>';
+  function account() { return A.store.get("account", null); }
+  function initials(name) {
+    return String(name).trim().split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0); }).join("").toUpperCase();
+  }
+  function openAccount() {
+    var acc = account(), panel = $("account-panel");
+    if (acc) {
+      panel.innerHTML = '<div class="grab"></div><div class="sheet-top"><h2 class="panel-title" id="acc-title">Account</h2>' +
+        '<a class="icon-btn" href="#profile" aria-label="Close">' + ICON.close + "</a></div>" +
+        '<div class="acc-me"><span class="avatar big" translate="no">' + A.esc(initials(acc.name)) + "</span>" +
+        '<strong translate="no">' + A.esc(acc.name) + '</strong><span class="t-sub">Signed in with Telegram (demo)</span></div>' +
+        '<p class="t-sub acc-text">On a real account your wallet, cards and car stay the same on every phone.</p>' +
+        '<div class="panel-actions"><button type="button" class="btn btn-soft block" id="acc-out">Sign out</button>' +
+        '<a class="btn btn-dark lg block" href="#profile">Done</a></div>';
+    } else {
+      panel.innerHTML = '<form id="acc-form" class="ac-form" novalidate><div class="grab"></div><div class="sheet-top"><h2 class="panel-title" id="acc-title">Sign in</h2>' +
+        '<a class="icon-btn" href="#profile" aria-label="Close">' + ICON.close + "</a></div>" +
+        '<p class="t-sub acc-text">Sign in with Telegram to keep your wallet, cards and car on every phone. No new password.</p>' +
+        '<ol class="acc-steps"><li><b>1</b><span>Open our bot in Telegram</span></li>' +
+          "<li><b>2</b><span>Tap Start and share your phone number</span></li>" +
+          '<li><b class="ok">3</b><span>Your wallet and car sync on their own</span></li></ol>' +
+        '<label class="field"><span>Your name</span><input id="acc-name" type="text" autocomplete="name" maxlength="30" placeholder="Your name"></label>' +
+        '<button class="btn btn-dark lg block tg-btn" type="submit">' + TG + "Sign in with Telegram (demo)</button>" +
+        '<p class="t-sub small tp-note">Demo: nothing is sent to Telegram. The name stays on this phone.</p></form>';
+    }
+    panel.scrollTop = 0;
+    $("account-overlay").classList.remove("hidden");
+  }
+  $("account-panel").addEventListener("submit", function (e) {
+    if (e.target.id !== "acc-form") return;
+    e.preventDefault();
+    var name = $("acc-name").value.trim().replace(/\s+/g, " ");
+    if (!name) { A.toast("Enter your name"); $("acc-name").focus(); return; }
+    A.store.set("account", { name: name, at: Date.now() });
+    A.toast("Signed in · " + name);
+    go("#profile");
+  });
+  $("account-panel").addEventListener("click", function (e) {
+    if (!e.target.closest("#acc-out")) return;
+    A.store.set("account", null);
+    A.toast("Signed out");
+    go("#profile");
+  });
 
   /* ---------- Profile ---------- */
   function renderProfile() {
+    var acc = account();
+    $("p-name").textContent = acc ? acc.name : "Guest";
+    $("p-name").setAttribute("translate", acc ? "no" : "yes");
+    $("p-sync").textContent = acc ? "Telegram · synced (demo)" : "Sign in with Telegram to sync";
+    $("p-avatar").classList.toggle("on", !!acc);
+    if (acc) $("p-avatar").textContent = initials(acc.name);
+    else $("p-avatar").innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>';
     var reports = A.store.get("reports", 0);
     $("p-reports").textContent = Math.min(reports, 10) + " of 10 checks";
     $("p-bar").style.width = "0";
@@ -785,14 +1344,30 @@
       if (arg) { if (!startSession(arg)) return; fresh = true; }
       showView("charging");
       renderCharging(fresh);
-    } else if (name === "wallet" || name === "rewards" || name === "coupon") {
+    } else if (name === "wallet" || name === "rewards" || name === "coupon" || name === "topup" || name === "history" || (name === "receipt" && arg !== "done")) {
       showView("wallet");
       renderWallet();
       if (name === "rewards") $("rewards").scrollIntoView({ block: "start" });
       if (name === "coupon" && arg) openCoupon(arg);
-    } else if (name === "profile") {
+      if (name === "topup") { if (arg === "add") openAddCard("#topup"); else openTopup(); }
+      if (name === "history") { if (arg) openReceipt(A.activity()[Number(arg)], "#history"); else openHistory(); }
+      if (name === "receipt") openReceipt(A.activity()[Number(arg)], "#wallet");
+    } else if (name === "receipt") {                     // #receipt/done: straight after a charge
+      showView("map");
+      openReceipt(A.store.get("lastSession", null), "#map", true);
+    } else if (name === "cards") {
+      showView("cards");
+      renderCards();
+      if (arg === "add") openAddCard("#cards");
+    } else if (name === "car") {                         // opened from the map chip, a station or Profile
+      var from = currentView === "profile" ? "profile" : "map";
+      showView(from);
+      if (from === "profile") renderProfile();
+      openCar("#" + from);
+    } else if (name === "profile" || name === "account") {
       showView("profile");
       renderProfile();
+      if (name === "account") openAccount();
     } else {
       showView("map");
       if (selected) { selected = null; renderPins(); }

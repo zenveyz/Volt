@@ -87,6 +87,19 @@ there are no agreements with them). A coupon is a QR code plus 9 digits. The til
 types it and marks it as given (`js/rewards.js`). In this demo the check runs in the browser; a real service must issue
 and redeem coupons on the server so each one works only once at every till.
 
+Paying stays inside the phone app (`mobile/mobile.js`): Wallet → Top up opens a sheet with the amount, saved cards,
+Payme, Click and Apple Pay (Apple's own button); Wallet → Cards adds a mock-up card (pick Uzcard, Humo, Visa or
+Mastercard, type any 16 digits, the expiry if you like) and picks the main one; History and receipts, including the one
+after a charge, open as sheets too. No payment screen of the phone app opens the desktop pages. Demo only: no card is
+checked or charged, and a saved card keeps just its type, last 4 digits and expiry on the phone.
+
+Every bottom panel closes with a swipe down. Profile → Guest opens a sign-in sheet (Telegram, demo: it keeps only the
+name on the phone), and Profile → Cashier page (demo) opens `mobile/cashier.html` (its Back link returns to Profile).
+The car (map chip, Profile → Change or add a car) is picked in a sheet too: brand, model and connectors.
+The phone app picks its font by language (`mobile/mobile.css`): Manrope for Russian, Plus Jakarta Sans for Uzbek
+(it has no ʻ, so that one mark comes from Inter), and Apple's San Francisco for English, which only iPhones and Macs
+have built in; other devices show Inter instead.
+
 Both use the same shared code (`js/app.js`) and the same server. On a phone, the full website
 shows a bar that offers the mobile version. Some mobile buttons (Navigate, Reserve, Top up, Receipts, Add a car, Help)
 still open the full-website pages, which also work on phones. When you get there from the mobile website, their

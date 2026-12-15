@@ -20,11 +20,11 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230A0A0A'/%3E%3Cpath d='M17.5 5 8 18.5h7l-1.5 8.5L23 13.5h-7z' fill='%233DD68C'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.1/maplibre-gl.css">
-  <link rel="stylesheet" href="mobile.css?v=12">
+  <link rel="stylesheet" href="mobile.css?v=15">
   <link rel="stylesheet" href="../css/charge-done.css?v=2">
-  <script src="../js/translations.js?v=8"></script>
+  <script src="../js/translations.js?v=11"></script>
   <script src="../js/i18n.js?v=3"></script>
 </head>
 <body data-mobile>
@@ -46,7 +46,7 @@
           </a>
         </div>
         <div class="m-chips">
-          <a class="m-chip dark" href="../add-car.html"><span class="dot"></span><span id="car-label">Your car</span></a>
+          <a class="m-chip dark" href="#car"><span class="dot"></span><span id="car-label">Your car</span></a>
           <button class="m-chip" type="button" id="f-avail" aria-pressed="false">Available now</button>
           <button class="m-chip" type="button" id="f-fast" aria-pressed="false">Fast DC 100 kW+</button>
         </div>
@@ -128,7 +128,7 @@
     <section class="view scroll hidden" id="view-wallet" aria-label="Wallet">
       <div class="m-head">
         <h1>Wallet</h1>
-        <a class="m-round sm" href="../receipt.html" aria-label="Receipts">
+        <a class="m-round sm" href="#history" aria-label="Receipts">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6"/></svg>
         </a>
       </div>
@@ -138,10 +138,10 @@
         <span class="badge">Demo wallet · saved on this phone</span>
       </div>
       <div class="actions4 rise d1">
-        <a class="action primary" href="../topup.html"><span class="circle"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>Top up</a>
-        <a class="action" href="../topup.html#auto"><span class="circle"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg></span>Auto top-up</a>
-        <a class="action" href="../topup.html#methods"><span class="circle"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18"/></svg></span>Cards</a>
-        <a class="action" href="../receipt.html"><span class="circle"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>History</a>
+        <a class="action primary" href="#topup"><span class="circle"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>Top up</a>
+        <button class="action" type="button" id="w-auto"><span class="circle"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg></span>Auto top-up</button>
+        <a class="action" href="#cards"><span class="circle"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18"/></svg></span>Cards</a>
+        <a class="action" href="#history"><span class="circle"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>History</a>
       </div>
       <h2 class="m-label rw-label" id="rewards">Rewards <span class="rw-tag">Example partners (demo)</span></h2>
       <div class="m-card pad rw-card rise d2">
@@ -159,15 +159,36 @@
       <div class="m-card list rise d2" id="w-activity"></div>
     </section>
 
+    <!-- ============ CARDS (Wallet → Cards) ============ -->
+    <section class="view scroll hidden" id="view-cards" aria-label="Cards">
+      <div class="m-head">
+        <div>
+          <a class="back" href="#wallet">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>
+            <span>Wallet</span>
+          </a>
+          <h1>Cards</h1>
+        </div>
+      </div>
+      <div id="cards-main"></div>
+      <h2 class="m-label">My cards</h2>
+      <div class="m-card list" id="cards-list"></div>
+      <div class="m-card pad ap-note">
+        <span class="t-title">Apple Pay</span>
+        <span class="t-sub">If this phone has Apple Pay, you can pay with it when you top up. Nothing to add here.</span>
+      </div>
+      <p class="t-sub small center-text">Demo: no card is checked or charged. Only the last 4 digits and the expiry stay on this phone.</p>
+    </section>
+
     <!-- ============ PROFILE ============ -->
     <section class="view scroll hidden" id="view-profile" aria-label="Profile">
       <div class="m-head"><h1>Profile</h1></div>
 
-      <a class="m-card row-card rise" href="../telegram.html">
-        <span class="avatar">
+      <a class="m-card row-card rise" href="#account">
+        <span class="avatar" id="p-avatar">
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
         </span>
-        <span class="grow"><span class="t-title" style="font-size:19px">Guest</span><span class="t-sub green">Sign in with Telegram to sync</span></span>
+        <span class="grow"><span class="t-title" style="font-size:19px" id="p-name">Guest</span><span class="t-sub green" id="p-sync">Sign in with Telegram to sync</span></span>
         <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
       </a>
 
@@ -184,7 +205,7 @@
           <span class="grow"><span class="t-title" id="p-car">Car</span><span class="t-sub" id="p-conns"></span></span>
           <span class="pill free">Default</span>
         </div>
-        <a class="item green" href="../add-car.html">
+        <a class="item green" href="#car">
           <span class="tile sm green"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#06733E" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>
           Change or add a car
         </a>
@@ -210,6 +231,7 @@
         <a class="item" href="../help.html?tab=notify"><span class="tile sm c-red"><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 19.5a2 2 0 0 0 4 0z"/></svg></span><span class="grow"><span class="t-title normal">Notifications</span></span><span class="t-sub" id="p-alerts">4 on</span></a>
         <a class="item" href="../help.html"><span class="tile sm c-blue"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg></span><span class="grow"><span class="t-title normal">Help &amp; support</span></span></a>
         <a class="item" href="../partner.html"><span class="tile sm green"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" fill="#15A05A"/></svg></span><span class="grow"><span class="t-title normal">For station owners</span></span></a>
+        <a class="item" href="cashier.html"><span class="tile sm c-violet"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h16l-1 11H5L4 9z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/></svg></span><span class="grow"><span class="t-title normal">Cashier page (demo)</span><span class="t-sub">For partner venues: check reward coupons</span></span></a>
         <a class="item" href="../index.html"><span class="tile sm grey"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span><span class="grow"><span class="t-title normal">Full website</span></span></a>
       </div>
       <p class="t-sub small center-text"><span data-brand></span> · mobile website</p>
@@ -225,6 +247,18 @@
     <div class="overlay hidden" id="coupon-overlay">
       <a class="backdrop" href="#wallet" aria-label="Close"></a>
       <div class="panel" id="coupon-panel" role="dialog" aria-modal="true" aria-labelledby="cp-title"></div>
+    </div>
+
+    <!-- ============ PAYMENT SHEET: top up, add a card, history, receipt (mobile.js draws it) ============ -->
+    <div class="overlay hidden" id="pay-overlay">
+      <a class="backdrop" id="pay-backdrop" href="#wallet" aria-label="Close"></a>
+      <div class="panel" id="pay-panel" role="dialog" aria-modal="true" aria-labelledby="pay-title"></div>
+    </div>
+
+    <!-- ============ ACCOUNT SHEET: sign in with Telegram (demo) ============ -->
+    <div class="overlay hidden" id="account-overlay">
+      <a class="backdrop" href="#profile" aria-label="Close"></a>
+      <div class="panel" id="account-panel" role="dialog" aria-modal="true" aria-labelledby="acc-title"></div>
     </div>
 
     <!-- ============ STATION CODE SHEET ============ -->
@@ -278,6 +312,8 @@
   <script src="../js/charge-done.js?v=3"></script>
   <script src="../js/qr-scan.js?v=3"></script>
   <script src="../js/rewards.js?v=2"></script>
-  <script src="mobile.js?v=19"></script>
+  <script src="mobile.js?v=22"></script>
+  <!-- Apple's own Apple Pay button (the SDK draws the mark); the top-up sheet shows it once this has loaded -->
+  <script src="https://applepay.cdn-apple.com/jsapi/1.latest/apple-pay-sdk.js" crossorigin async></script>
 </body>
 </html>

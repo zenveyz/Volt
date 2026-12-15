@@ -16,16 +16,28 @@
     saved = R.inspect(linked).partner.id;
     A.store.set("cashierVenue", saved);
   }
-  $("venue").innerHTML = R.partners.map(function (p) {
-    return '<option value="' + p.id + '" translate="no">' + A.esc(p.venue) + "</option>";
-  }).join("");
-  $("venue").value = String(R.partner(saved) ? saved : R.partners[0].id);
-  function venue() { return R.partner(Number($("venue").value)); }
-  $("venue").addEventListener("change", function () {
-    A.store.set("cashierVenue", venue().id);
+  // The venue picker: one card per partner (its treat's emoji and name); tap a card to switch.
+  var venueId = R.partner(saved) ? Number(saved) : R.partners[0].id;
+  function venue() { return R.partner(venueId); }
+  function renderVenues() {
+    $("venue").innerHTML = R.partners.map(function (p) {
+      var on = p.id === venueId;
+      return '<button type="button" class="venue tone-' + p.tone + '" role="radio" aria-checked="' + on + '" data-venue="' + p.id + '">' +
+        '<span class="venue-tick" aria-hidden="true">' + A.icon.check(11) + "</span>" +
+        '<span class="venue-emoji" aria-hidden="true">' + p.emoji + "</span>" +
+        '<span class="venue-name" translate="no">' + A.esc(p.venue) + "</span></button>";
+    }).join("");
+  }
+  $("venue").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-venue]");
+    if (!b || Number(b.dataset.venue) === venueId) return;
+    venueId = Number(b.dataset.venue);
+    A.store.set("cashierVenue", venueId);
+    renderVenues();
     renderToday();
     if (current) check(current);
   });
+  renderVenues();
 
   function what(p) {
     return '<div class="cs-what"><span class="rw-emoji" aria-hidden="true">' + p.emoji + "</span>" +
