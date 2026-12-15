@@ -711,9 +711,21 @@ apple-pay-button { display: block; width: 100%; --apple-pay-button-width: 100%; 
 .car-card-conns span { padding: 5px 11px; border-radius: 999px; background: rgba(255, 255, 255, .14); font-size: 13px; font-weight: 600; }
 :root[data-theme="dark"] .car-card-conns span { background: rgba(0, 0, 0, .08); }
 .car-card-foot { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; opacity: .75; }
-.grp { margin-top: 12px; padding: 2px 14px; }
-.prow { gap: 12px; padding: 12px 0; width: 100%; border: 0; background: none; font: inherit; color: inherit; text-align: left; }
-.prow + .prow { border-top: 1px solid var(--line); }
-.pic { width: 32px; height: 32px; border-radius: 10px; background: var(--fill); display: grid; place-items: center; flex-shrink: 0; }
-.pval { font-size: 14px; color: var(--muted); white-space: nowrap; }
-.prow .chev { margin-left: -4px; }
+.m-card.grp { margin-top: 12px; padding: 0 16px; }
+/* Rows like iOS settings: straight hairlines between them (no rounded ends), a small grey icon tile */
+.prow { gap: 14px; padding: 13px 0; width: 100%; min-height: 54px; border: 0; border-radius: 0; background: none; font: inherit; color: inherit; text-align: left; }
+.prow + .prow { border-top: .5px solid var(--line-2); }
+.prow .t-title { font-size: 15px; font-weight: 500; }
+.prow:active, a.prow:active { background: none; opacity: .6; }
+.pic { width: 30px; height: 30px; border-radius: 9px; background: var(--fill); display: grid; place-items: center; flex-shrink: 0; }
+.pic svg { width: 16px; height: 16px; }
+.pval { font-size: 15px; color: var(--muted); white-space: nowrap; }
+.prow .chev { margin-left: -6px; color: var(--muted); }
+/* The car without its background, a little larger, with a soft light behind it so dark cars still show */
+.car-card { position: relative; overflow: hidden; }
+.car-card.has-photo { background: radial-gradient(150px 80px at 78% 38%, rgba(255, 255, 255, .2), rgba(255, 255, 255, 0) 72%), var(--ink); }
+:root[data-theme="dark"] .car-card.has-photo { background: radial-gradient(150px 80px at 78% 38%, rgba(0, 0, 0, .06), rgba(0, 0, 0, 0) 72%), var(--ink); }
+.car-card-ic.photo { width: 168px; height: 92px; margin: -6px -10px -8px 0; opacity: 1; }
+.car-card-ic.photo img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: right center; filter: drop-shadow(0 10px 12px rgba(0, 0, 0, .4)); }
+.car-credit { margin: 6px 6px 0; font-size: 11px; color: var(--muted); }
+.car-credit a { text-decoration: underline; text-underline-offset: 2px; }

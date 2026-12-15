@@ -99,6 +99,10 @@ Save, the main button, then Overview, Connectors and Reviews tabs. Charging show
 (start, 80%, 100%, free minutes at the bay). Rewards show the next reward on top and every reward as a row; the treats
 are line drawings (`Rewards.icon` in `js/rewards.js`), also on the coupon and the cashier page.
 
+Profile: a black card with your car, then grouped rows. Each model in the car picker has a front-facing photo from
+Wikimedia Commons with the background removed (`mobile/cars/*.webp`, cut out with the ISNet model that rembg uses).
+Their free licences ask for the author's name and a note that the photo was changed, so both show under the card.
+
 Every bottom panel closes with a swipe down. Profile → Guest opens a sign-in sheet (Telegram, demo: it keeps only the
 name on the phone), and Profile → Cashier page (demo) opens `mobile/cashier.html` (its Back link returns to Profile).
 The car (map chip, Profile → Change or add a car) is picked in a sheet too: brand, model and connectors.

@@ -312,6 +312,8 @@
     // Profile: car card and grouped rows
     ["Theme", "Тема", "Mavzu"],
     ["Log in", "Войти", "Kirish"],
+    ["Photo", "Фото", "Surat"],
+    ["background removed", "фон удалён", "fon olib tashlangan"],
     ["Fits {n} of {m} stations", "Подходят {n} из {m} станций", "{m} tadan {n} ta stansiya mos"],
     ["{n} of 10", "{n} из 10", "10 tadan {n}"],
     ["Change ›", "Изменить ›", "Oʻzgartirish ›"],

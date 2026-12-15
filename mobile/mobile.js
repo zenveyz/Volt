@@ -1274,6 +1274,30 @@
     { name: "Tesla", models: ["Model 3", "Model Y"], conns: ["ccs2", "type2"] },
     { name: "Other", models: [], conns: null }
   ];
+  // Photos of the cars on the profile card: front-facing photos from Wikimedia Commons with the
+  // background removed (mobile/cars/*.webp). Their free licences ask for the author's name and a note
+  // that the photo was changed, so the card shows a credit line. "Brand Model" -> { src, by, lic, page }.
+  // A car without a photo here keeps the line drawing.
+  var CAR_PHOTOS = {
+    "BYD Song Plus": { src: "cars/byd-song-plus.webp", by: "Nikolai Bulykin", lic: "CC BY-SA 4.0", page: "https://commons.wikimedia.org/wiki/File:%D0%91%D1%83%D1%85%D0%B0%D1%80%D0%B0,_BYD_Song_Plus_%D0%BD%D0%B0_%D0%A0%D1%83%D1%88%D0%BD%D0%BE%D0%B8-%D0%9D%D0%B0%D0%BC%D0%B0%D0%B7%D0%B3%D0%BE%D1%85%D0%B5.jpg" },
+    "BYD Han": { src: "cars/byd-han.webp", by: "Evnerd", lic: "CC BY-SA 4.0", page: "https://commons.wikimedia.org/wiki/File:BYD_Han_EV_20210214.jpg" },
+    "BYD Seal": { src: "cars/byd-seal.webp", by: "Alexander-93", lic: "CC BY-SA 4.0", page: "https://commons.wikimedia.org/wiki/File:BYD_Seal_IAA_2023_1X7A0501.jpg" },
+    "BYD Atto 3": { src: "cars/byd-atto-3.webp", by: "Alexander Migl", lic: "CC BY-SA 4.0", page: "https://commons.wikimedia.org/wiki/File:BYD_Atto_3_1X7A6495.jpg" },
+    "Zeekr 001": { src: "cars/zeekr-001.webp", by: "Юрий Д.К.", lic: "CC BY 4.0", page: "https://commons.wikimedia.org/wiki/File:Moscow_-_Zeekr_001_-_2025-9.jpg" },
+    "Zeekr 7X": { src: "cars/zeekr-7x.webp", by: "JustAnotherCarDesigner", lic: "CC0", page: "https://commons.wikimedia.org/wiki/File:Zeekr_7X_005_(cropped).jpg" },
+    "Zeekr X": { src: "cars/zeekr-x.webp", by: "Matti Blume", lic: "CC BY-SA 4.0", page: "https://commons.wikimedia.org/wiki/File:Zeekr_X,_Almaty_(LRM_20240331_124050).jpg" },
+    "Chery eQ7": { src: "cars/chery-eq7.webp", by: "JustAnotherCarDesigner", lic: "CC0", page: "https://commons.wikimedia.org/wiki/File:Chery_eQ7_003.jpg" },
+    "Changan Deepal S7": { src: "cars/changan-deepal-s7.webp", by: "User3204", lic: "CC BY-SA 4.0", page: "https://commons.wikimedia.org/wiki/File:2023_Chang%27an_Shenlan_S7.jpg" },
+    "Li Auto L7": { src: "cars/li-auto-l7.webp", by: "JustAnotherCarDesigner", lic: "CC BY-SA 4.0", page: "https://commons.wikimedia.org/wiki/File:Li_Auto_L7_001.jpg" },
+    "Li Auto L9": { src: "cars/li-auto-l9.webp", by: "JustAnotherCarDesigner", lic: "CC0", page: "https://commons.wikimedia.org/wiki/File:Li_Auto_L9_II_001.jpg" },
+    "Hyundai Ioniq 5": { src: "cars/hyundai-ioniq-5.webp", by: "Alexander-93", lic: "CC BY-SA 4.0", page: "https://commons.wikimedia.org/wiki/File:Hyundai_Ioniq_5_1X7A7085.jpg" },
+    "Hyundai Ioniq 6": { src: "cars/hyundai-ioniq-6.webp", by: "Alexander-93", lic: "CC BY-SA 4.0", page: "https://commons.wikimedia.org/wiki/File:Hyundai_Ioniq_6_Auto_Zuerich_2023_1X7A0904.jpg" },
+    "Hyundai Kona Electric": { src: "cars/hyundai-kona-electric.webp", by: "PantheraLeo1359531", lic: "CC BY 4.0", page: "https://commons.wikimedia.org/wiki/File:Hyundai_Kona_Electric_20240502_HOF2548_RAW-Export_cens.png" },
+    "Kia EV6": { src: "cars/kia-ev6.webp", by: "Alexander Migl", lic: "CC BY-SA 4.0", page: "https://commons.wikimedia.org/wiki/File:Kia_EV6_Automesse_Ludwigsburg_2022_1X7A5931.jpg" },
+    "Kia EV9": { src: "cars/kia-ev9.webp", by: "Alexander-93", lic: "CC BY-SA 4.0", page: "https://commons.wikimedia.org/wiki/File:Kia_EV9_1X7A2472.jpg" },
+    "Tesla Model 3": { src: "cars/tesla-model-3.webp", by: "Alexander-93", lic: "CC BY-SA 4.0", page: "https://commons.wikimedia.org/wiki/File:Tesla_Model_3_(2023)_IMG_9488_(cropped).jpg" },
+    "Tesla Model Y": { src: "cars/tesla-model-y.webp", by: "Alexander Migl", lic: "CC BY-SA 4.0", page: "https://commons.wikimedia.org/wiki/File:Tesla_Model_Y_(2025)_MYLE_Festival_2025_DSC_9565.jpg" }
+  };
   var CAR_ICON = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/></svg>';
   var carDraft = null, carBack = "#map";
   function carBrand(name) { return CAR_BRANDS.filter(function (b) { return b.name === name; })[0] || CAR_BRANDS[CAR_BRANDS.length - 1]; }
@@ -1412,6 +1436,13 @@
     // The car card: name, connectors as pills, how many stations on the map fit it.
     var carName = car.brand === "Other" ? car.model : car.brand + " " + car.model;
     $("p-car").textContent = carName;
+    var photo = CAR_PHOTOS[car.brand + " " + car.model], pic = $("p-car-pic");
+    pic.classList.toggle("photo", !!photo);
+    pic.parentNode.parentNode.classList.toggle("has-photo", !!photo);
+    pic.innerHTML = photo ? '<img src="' + A.esc(photo.src) + '" alt="" loading="lazy">' : CAR_ICON.replace(/22/g, "34");
+    $("p-credit").classList.toggle("hidden", !photo);
+    if (photo) $("p-credit").innerHTML = '<span>Photo</span>: <a href="' + A.esc(photo.page) + '" target="_blank" rel="noopener" translate="no">' +
+      A.esc(photo.by) + "</a>, " + A.esc(photo.lic) + ' · <span>background removed</span> · <span translate="no">Wikimedia Commons</span>';
     $("p-car2").textContent = carName;
     $("p-conns").innerHTML = car.conns.map(function (t) { return "<span>" + C[t].name + "</span>"; }).join("");
     var fit = S.filter(function (st) { return A.status(st, car).kind !== "none"; }).length;
