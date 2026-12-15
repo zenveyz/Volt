@@ -38,6 +38,11 @@
     $("r-idle-row").classList.remove("hidden");
     $("r-idle").textContent = A.fmt(idleFee) + " so'm · " + session.idleMins + " min";
   }
+  // A charge of 20 kWh or more counts toward rewards (js/rewards.js); straight after it, say how many there are now.
+  if (session.stamp) {
+    $("r-reward-row").classList.remove("hidden");
+    $("r-reward").textContent = "+1 charge" + (A.qs("done") !== null ? " · you have " + A.rewardCharges() : "");
+  }
   $("r-no").textContent = "R-" + String(session.at).slice(-8);
   $("r-span").textContent = time(session.startedAt || session.at - session.secs * 1000) + " · " + time(session.at);
   $("r-price").textContent = A.priceLabel();

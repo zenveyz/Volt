@@ -16,6 +16,7 @@
     defaultCar: { brand: "BYD", model: "Song Plus", conns: ["gbt", "type2"] },
     idleFreeMin: 10,       // After charging the bay is free for this many minutes…
     idleFeePerMin: 5000,   // …then each started minute costs this many so'm until the car leaves.
+    rewardMinKwh: 20,      // A charge this big or bigger earns one charge for rewards (js/rewards.js).
     // Map style. Fine for a prototype; for launch get your own key from a provider
     // such as MapTiler or Stadia Maps and put their tile URL here.
     mapTiles: {
@@ -172,6 +173,10 @@
     };
     var total = sessionCost(session);
     if (total) addBalance(-total);                    // paid from the wallet when the session ends
+    if (session.kwh >= CONFIG.rewardMinKwh) {         // counts toward rewards (js/rewards.js)
+      session.stamp = true;
+      store.set("rewardEarned", store.get("rewardEarned", 0) + 1);
+    }
     store.set("lastSession", session);
     addActivity(session);
     store.set("activeSession", null);
@@ -228,13 +233,20 @@
   var LOCALE = window.I18N ? I18N.locale : [];
   function dec(n, digits) { return Number(n).toLocaleString(LOCALE, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false }); }
   function clock(ts) { return new Date(ts).toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" }); }
+  // "21 Dec", "21 дек.", "21-dekabr". Browsers have no short Uzbek month names (they print "M12"), so those are spelled out here.
+  var UZ_MONTHS = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"];
+  function dayMonth(ts) {
+    var d = new Date(ts);
+    if (lang() === "uz") return d.getDate() + "-" + UZ_MONTHS[d.getMonth()];
+    return d.toLocaleDateString(LOCALE, { day: "numeric", month: "short" });
+  }
   function when(ts) {
     var d = new Date(ts), now = new Date();
     var time = clock(ts);
     if (d.toDateString() === now.toDateString()) return "Today, " + time;
     var y = new Date(now); y.setDate(now.getDate() - 1);
     if (d.toDateString() === y.toDateString()) return "Yesterday, " + time;
-    return d.toLocaleDateString(LOCALE, { day: "numeric", month: "short" }) + ", " + time;
+    return dayMonth(ts) + ", " + time;
   }
 
   /* ---------- Server (when the site runs on node server.js) ---------- */
@@ -304,6 +316,22 @@
       toast(err.message === "Failed to fetch" ? "Couldn't reach the server. Check your connection." : err.message);
       return false;
     });
+  }
+
+  // Charges for rewards the driver can still swap for coupons (js/rewards.js spends them).
+  function rewardCharges() { return Math.max(0, store.get("rewardEarned", 0) - store.get("rewardSpent", 0)); }
+
+  /* ---------- QR codes (qrcode-generator from cdnjs must be on the page) ---------- */
+  function qrSvg(text) {
+    if (!window.qrcode) return '<span class="t-sub">The QR code didn\'t load.</span>';
+    var code = window.qrcode(0, "M");
+    code.addData(text);
+    code.make();
+    var n = code.getModuleCount(), d = "";
+    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (code.isDark(r, c)) d += "M" + c + " " + r + "h1v1h-1z";
+    var size = n + 8;                                     // 4 light modules around the code, as scanners expect
+    return '<svg viewBox="-4 -4 ' + size + " " + size + '" shape-rendering="crispEdges" role="img" aria-label="QR code">' +
+      '<rect x="-4" y="-4" width="' + size + '" height="' + size + '" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>';
   }
 
   /* ---------- Toasts ---------- */
@@ -459,10 +487,10 @@
     config: CONFIG, store: store, icon: icon, esc: esc, fmt: fmt, qs: qs, km: km, timeAgo: timeAgo,
     distanceKm: distanceKm, here: here, car: car, carLabel: carLabel, stationById: stationById,
     maxKw: maxKw, status: status, colors: COLORS, priceLabel: priceLabel, costLabel: costLabel, sessionCost: sessionCost, sessionCostLabel: sessionCostLabel,
-    balance: balance, addBalance: addBalance, activity: activity, addActivity: addActivity, when: when, clock: clock, dec: dec,
+    balance: balance, addBalance: addBalance, activity: activity, addActivity: addActivity, when: when, clock: clock, dec: dec, dayMonth: dayMonth,
     lang: lang, t: function (text) { return window.I18N ? I18N.t(text) : text; },
     newSession: newSession, chargeState: chargeState, activeSession: activeSession, stopSession: stopSession, endSession: endSession,
-    toast: toast, addTiles: addTiles, checkedText: checkedText,
+    toast: toast, addTiles: addTiles, checkedText: checkedText, rewardCharges: rewardCharges, qrSvg: qrSvg,
     online: online, api: api, report: report, refreshStations: refreshStations, clientId: clientId
   };
 

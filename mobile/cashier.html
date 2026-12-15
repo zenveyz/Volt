@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F5F5F7">
+  <script>
+    /* Apply the saved light/dark choice before anything is drawn, so the page never flashes. */
+    (function () {
+      var pref = "light";
+      try { pref = JSON.parse(localStorage.getItem("evweb:theme")) || "light"; } catch (e) { /* keep light */ }
+      var dark = pref === "dark" || (pref === "auto" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+    })();
+  </script>
+  <meta name="description" content="Check a driver's coupon at the till.">
+  <title>Cashier</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230A0A0A'/%3E%3Cpath d='M17.5 5 8 18.5h7l-1.5 8.5L23 13.5h-7z' fill='%233DD68C'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="mobile.css?v=12">
+  <script src="../js/translations.js?v=8"></script>
+  <script src="../js/i18n.js?v=3"></script>
+</head>
+<body data-mobile>
+  <!-- The till's page for partner venues: scan or type a driver's coupon, then mark it as given.
+       Demo: coupons are checked in this browser (js/rewards.js); a real service checks them on the server. -->
+  <div class="app" id="app">
+    <section class="view scroll cashier" aria-label="Cashier">
+      <div class="m-head">
+        <div><span class="t-sub" data-brand></span><h1>Cashier</h1></div>
+        <span class="pill busy">Demo</span>
+      </div>
+      <p class="t-sub lead">Check a driver's coupon: scan the QR code or type the 9 digits.</p>
+
+      <label class="field pick"><span>Your venue</span><select id="venue"></select></label>
+      <form class="code-row" id="check-form" novalidate>
+        <label class="field"><span>Coupon code</span><input id="cc" type="text" inputmode="numeric" autocomplete="off" placeholder="000 000 000" maxlength="11" enterkeyhint="go"></label>
+        <button class="cam-btn" type="button" id="cam-open" aria-label="Scan the coupon's QR code">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M8 12h8"/></svg>
+          <span>Scan</span>
+        </button>
+      </form>
+      <button class="btn btn-dark lg block check-btn" type="submit" form="check-form">Check the coupon</button>
+      <div id="result" aria-live="polite"></div>
+
+      <h2 class="m-label">Used here today</h2>
+      <div class="m-card list" id="today"></div>
+      <p class="t-sub small cashier-note">Demo: the coupon is checked in this browser. In the real service the server checks it, so a coupon works only once at any till.</p>
+    </section>
+  </div>
+
+  <script src="../js/data.js?v=6"></script>
+  <script src="../js/app.js?v=15"></script>
+  <script src="../js/qr-scan.js?v=3"></script>
+  <script src="../js/rewards.js?v=2"></script>
+  <script src="cashier.js?v=1"></script>
+</body>
+</html>

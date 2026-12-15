@@ -39,8 +39,11 @@
   };
   var HINT = "Point the camera at the QR code on the charger";
 
+  // opts: match(text) → result or null, onFound(result), onManual(), onClose(),
+  //       aim / wrong: the hints while looking and for a QR code that isn't ours (defaults: chargers).
   function open(host, opts) {
     opts = opts || {};
+    var aim = opts.aim || HINT, wrong = opts.wrong || "This QR code isn't for a Volt charger";
     var el = document.createElement("div");
     el.className = "cam";
     el.setAttribute("role", "dialog");
@@ -113,8 +116,8 @@
         setTimeout(function () { close(); if (opts.onFound) opts.onFound(result); }, 380);
         return;
       }
-      hint("This QR code isn't for a Volt charger", true);
-      setTimeout(function () { if (!closed && !done && Date.now() - lastAt >= 2400) hint(HINT); }, 2500);
+      hint(wrong, true);
+      setTimeout(function () { if (!closed && !done && Date.now() - lastAt >= 2400) hint(aim); }, 2500);
     }
     function readJsQR() {
       var w = video.videoWidth, h = video.videoHeight, k = Math.min(1, 720 / Math.max(w, h));
@@ -163,7 +166,7 @@
           .then(function () {
             if (closed) return;
             el.classList.add("is-live");
-            hint(HINT);
+            hint(aim);
             showTorch();
             scan();
           });

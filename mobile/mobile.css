@@ -447,6 +447,77 @@ a.item:active { background: var(--bg); }
 @keyframes cam-pop { 50% { transform: translate(-50%, -50%) scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { .cam-line { animation: none; top: 50%; } }
 
+/* ---------- Rewards: cards in the wallet, the coupon sheet (js/rewards.js) ---------- */
+.rw-label { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.rw-tag { font-size: 12px; font-weight: 500; color: var(--muted); }
+.rw-card { gap: 12px; }
+.rw-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.rw-count { font-size: 21px; font-weight: 700; letter-spacing: -.02em; }
+.rw-demo { flex: none; border: 0; border-radius: 999px; padding: 7px 12px; background: var(--fill); color: var(--text); font: inherit; font-size: 12px; font-weight: 600; }
+.rw-demo:active { transform: scale(.96); }
+.rw-rule { margin: -4px 0 0; line-height: 1.45; }
+.rw-row { display: flex; gap: 10px; margin: 0 -16px; padding: 2px 16px 4px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 16px; scrollbar-width: none; }
+.rw-row::-webkit-scrollbar { display: none; }
+.rw-offer { flex: 0 0 152px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 3px; padding: 14px; border-radius: 18px; }
+.rw-offer .t-sub { color: var(--text); opacity: .65; }
+.rw-emoji { font-size: 34px; line-height: 1.1; }
+.rw-name { font-size: 16px; letter-spacing: -.01em; }
+.rw-dots { display: flex; gap: 5px; margin: 6px 0 2px; }
+.rw-dots i { width: 10px; height: 10px; border-radius: 50%; background: rgba(0, 0, 0, .13); }
+.rw-dots i.on { background: var(--green); }
+.rw-offer .btn { width: 100%; height: auto; min-height: 36px; margin-top: 6px; padding: 8px 10px; font-size: 13px; line-height: 1.2; white-space: normal; }
+.rw-offer .btn[disabled] { background: rgba(0, 0, 0, .07); }
+.tone-amber { background: #FFF0D9; }
+.tone-red { background: #FFE5DF; }
+.tone-violet { background: #EBE8FF; }
+:root[data-theme="dark"] .tone-amber { background: #3A2F1D; }
+:root[data-theme="dark"] .tone-red { background: #3D2420; }
+:root[data-theme="dark"] .tone-violet { background: #2A2746; }
+:root[data-theme="dark"] .rw-dots i { background: rgba(255, 255, 255, .2); }
+:root[data-theme="dark"] .rw-dots i.on { background: var(--green); }
+:root[data-theme="dark"] .rw-offer .btn[disabled] { background: rgba(255, 255, 255, .1); }
+.rw-tile { font-size: 18px; }
+.tile.rw-tile.rw-emoji { width: 52px; height: 52px; border-radius: 16px; font-size: 30px; }
+
+.cp-head { display: flex; align-items: center; gap: 14px; }
+.cp-head .grow { display: flex; flex-direction: column; gap: 2px; }
+.cp-qr { position: relative; align-self: center; width: min(66vw, 240px); padding: 12px; border-radius: 20px; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 8px 24px rgba(0, 0, 0, .08); }
+.cp-qr svg { display: block; width: 100%; height: auto; transition: opacity .3s; }
+.cp-qr.is-off svg { opacity: .12; }
+.cp-stamp { position: absolute; inset: 0; display: grid; place-items: center; }
+.cp-stamp span { padding: 6px 16px; border: 3px solid #06733E; border-radius: 12px; color: #06733E; background: rgba(255, 255, 255, .9); font-size: 24px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; transform: rotate(-12deg); animation: stamp .4s var(--ease); }
+.cp-stamp.grey span { border-color: #8E8E93; color: #6E6E73; }
+.cp-code { text-align: center; font-size: 30px; font-weight: 700; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
+.cp-note { margin: -6px 8px 0 !important; text-align: center; }
+.cp-until { margin: -6px 0 0 !important; text-align: center; font-size: 13px; font-weight: 600; color: var(--green-text); }
+#app:has(#coupon-overlay:not(.hidden)) ~ .toasts { top: calc(16px + var(--safe-t)); bottom: auto; }   /* keep the sheet's buttons clear */
+@keyframes stamp { from { opacity: 0; transform: rotate(-12deg) scale(1.7); } to { opacity: 1; transform: rotate(-12deg) scale(1); } }
+
+/* ---------- Cashier page (mobile/cashier.html) ---------- */
+.field select { border: 0; outline: none; background: transparent; font: inherit; font-size: 17px; font-weight: 500; color: var(--text); padding: 2px 28px 2px 0; -webkit-appearance: none; appearance: none; }
+.field.pick { position: relative; }
+.field.pick::after { content: ""; position: absolute; right: 20px; bottom: 17px; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); pointer-events: none; }
+.cashier .m-head .t-sub { display: block; font-weight: 600; }
+.cashier .lead { margin: -6px 2px 16px; line-height: 1.5; }
+.cashier .code-row { margin-top: 10px; }
+.cashier .code-row input { font-size: 22px; font-weight: 600; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
+.cashier .check-btn { margin-top: 12px; }
+.cs-result { margin-top: 14px; padding: 18px; border-radius: 20px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.cs-result.ok { background: var(--green-tint); }
+.cs-result.warn { background: var(--amber-tint); }
+.cs-result.bad { background: rgba(217, 48, 37, .1); }
+:root[data-theme="dark"] .cs-result.bad { background: rgba(255, 90, 79, .16); }
+.cs-result .cs-title { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
+.cs-result.ok .cs-title { color: var(--green-text); }
+.cs-result.bad .cs-title { color: var(--red); }
+.cs-result.warn .cs-title { color: var(--amber-text); }
+.cs-what { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+.cs-what .rw-emoji { font-size: 40px; }
+.cs-what strong { display: block; font-size: 18px; }
+.cs-result .btn { margin-top: 8px; }
+.cashier-note { margin: 18px 4px 0; line-height: 1.5; }
+@media (prefers-reduced-motion: reduce) { .cp-stamp span { animation: none; } }
+
 @keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 @keyframes pop { 0% { opacity: 0; transform: scale(.5); } 70% { opacity: 1; transform: scale(1.08); } 100% { opacity: 1; transform: scale(1); } }
 @keyframes ring { 0% { transform: scale(1); opacity: .5; } 100% { transform: scale(2.4); opacity: 0; } }

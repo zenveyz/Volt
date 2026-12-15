@@ -22,9 +22,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.1/maplibre-gl.css">
-  <link rel="stylesheet" href="mobile.css?v=11">
+  <link rel="stylesheet" href="mobile.css?v=12">
   <link rel="stylesheet" href="../css/charge-done.css?v=2">
-  <script src="../js/translations.js?v=6"></script>
+  <script src="../js/translations.js?v=8"></script>
   <script src="../js/i18n.js?v=3"></script>
 </head>
 <body data-mobile>
@@ -143,6 +143,18 @@
         <a class="action" href="../topup.html#methods"><span class="circle"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18"/></svg></span>Cards</a>
         <a class="action" href="../receipt.html"><span class="circle"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>History</a>
       </div>
+      <h2 class="m-label rw-label" id="rewards">Rewards <span class="rw-tag">Example partners (demo)</span></h2>
+      <div class="m-card pad rw-card rise d2">
+        <div class="rw-top">
+          <strong class="rw-count" id="rw-count">You have 0 charges</strong>
+          <button type="button" class="rw-demo" id="rw-demo">+1 charge (demo)</button>
+        </div>
+        <p class="t-sub rw-rule">Every charge of 20 kWh or more counts. Swap charges for a treat at partner venues.</p>
+        <div class="rw-row" id="rw-offers"></div>
+      </div>
+      <h2 class="m-label hidden" id="rw-coupons-label">My coupons</h2>
+      <div class="m-card list hidden" id="rw-coupons"></div>
+
       <h2 class="m-label">Recent activity</h2>
       <div class="m-card list rise d2" id="w-activity"></div>
     </section>
@@ -209,6 +221,12 @@
       <div class="panel" id="station-panel" role="dialog" aria-modal="true" aria-labelledby="st-title"></div>
     </div>
 
+    <!-- ============ COUPON SHEET ============ -->
+    <div class="overlay hidden" id="coupon-overlay">
+      <a class="backdrop" href="#wallet" aria-label="Close"></a>
+      <div class="panel" id="coupon-panel" role="dialog" aria-modal="true" aria-labelledby="cp-title"></div>
+    </div>
+
     <!-- ============ STATION CODE SHEET ============ -->
     <div class="overlay hidden" id="scan-overlay">
       <a class="backdrop" href="#map" aria-label="Close"></a>
@@ -254,10 +272,12 @@
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.1/maplibre-gl.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/2.0.4/qrcode.min.js" integrity="sha512-q0o0xtpcQrO+CQv4DfxkvcyizEAkgQl/qnVKRvFTUzDIPdcNYvlSDtU54+6VgAwVm61PGQkn4P+5rQFfyHbsmw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="../js/data.js?v=6"></script>
-  <script src="../js/app.js?v=13"></script>
+  <script src="../js/app.js?v=15"></script>
   <script src="../js/charge-done.js?v=3"></script>
-  <script src="../js/qr-scan.js?v=2"></script>
-  <script src="mobile.js?v=18"></script>
+  <script src="../js/qr-scan.js?v=3"></script>
+  <script src="../js/rewards.js?v=2"></script>
+  <script src="mobile.js?v=19"></script>
 </body>
 </html>

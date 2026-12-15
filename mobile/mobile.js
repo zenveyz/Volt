@@ -215,6 +215,7 @@
   }
   function closeSheets() {
     $("station-overlay").classList.add("hidden");
+    $("coupon-overlay").classList.add("hidden");
     $("scan-overlay").classList.add("hidden");
     closeCamera();
   }
@@ -645,8 +646,90 @@
     renderCharging(false);
   });
 
+  /* ---------- Rewards and coupons (js/rewards.js) ---------- */
+  var R = window.Rewards;
+  function chargesText(n) { return n === 1 ? "You have 1 charge" : "You have " + n + " charges"; }
+  function renderRewards() {
+    var n = R.charges();
+    $("rw-count").textContent = chargesText(n);
+    $("rw-offers").innerHTML = R.partners.map(function (p) {
+      var dots = "", left = p.cost - n;
+      for (var i = 0; i < p.cost; i++) dots += '<i class="' + (i < n ? "on" : "") + '"></i>';
+      return '<div class="rw-offer tone-' + p.tone + '">' +
+        '<span class="rw-emoji" aria-hidden="true">' + p.emoji + "</span>" +
+        '<strong class="rw-name">' + A.esc(p.reward) + "</strong>" +
+        '<span class="t-sub" translate="no">' + A.esc(p.venue) + "</span>" +
+        '<span class="rw-dots" aria-hidden="true">' + dots + "</span>" +
+        (left <= 0
+          ? '<button type="button" class="btn btn-dark sm" data-take="' + p.id + '">Get for ' + p.cost + " charges</button>"
+          : '<button type="button" class="btn sm" disabled>' + (left === 1 ? "1 more charge" : left + " more charges") + "</button>") +
+        "</div>";
+    }).join("");
+    var list = R.coupons();
+    $("rw-coupons-label").classList.toggle("hidden", !list.length);
+    $("rw-coupons").classList.toggle("hidden", !list.length);
+    $("rw-coupons").innerHTML = list.slice(0, 6).map(function (c) {
+      var info = R.inspect(c.code), p = R.partner(c.partner);
+      if (!info.ok || !p) return "";
+      var pill = info.used ? '<span class="pill off">Used</span>' : info.expired ? '<span class="pill off">Expired</span>' : '<span class="pill free">Active</span>';
+      var sub = info.used ? "Used · " + A.when(info.used.at) : info.expired ? "Expired" : "Valid until " + info.validUntil;
+      return '<a class="item" href="#coupon/' + c.code + '"><span class="tile sm rw-tile tone-' + p.tone + '" aria-hidden="true">' + p.emoji + "</span>" +
+        '<span class="grow"><span class="t-title"><span>' + A.esc(p.reward) + '</span> · <span translate="no">' + A.esc(p.venue) + "</span></span>" +
+        '<span class="t-sub">' + sub + "</span></span>" + pill + "</a>";
+    }).join("");
+  }
+  $("rw-offers").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-take]");
+    if (!b) return;
+    var code = R.take(Number(b.dataset.take));
+    if (!code) return;
+    A.toast("Coupon ready");
+    go("#coupon/" + code);
+  });
+  $("rw-demo").addEventListener("click", function () {
+    R.addDemoCharge();
+    renderRewards();
+    A.toast("+1 charge (demo)");
+  });
+  // The coupon to show at the till: QR code (opens the cashier page) and the same code as 9 digits.
+  function openCoupon(code) {
+    var info = R.inspect(code);
+    var mine = R.coupons().some(function (c) { return c.code === code; });
+    if (!info.ok || !mine) { go("#wallet"); return; }
+    var p = info.partner, off = info.used || info.expired;
+    $("coupon-panel").innerHTML =
+      '<div class="grab"></div>' +
+      '<div class="cp-head"><span class="rw-emoji tile rw-tile tone-' + p.tone + '" aria-hidden="true">' + p.emoji + "</span>" +
+        '<span class="grow"><h2 class="panel-title" id="cp-title">' + A.esc(p.reward) + '</h2><span class="t-sub" translate="no">' + A.esc(p.venue) + "</span></span></div>" +
+      '<div class="cp-qr' + (off ? " is-off" : "") + '">' + A.qrSvg(R.link(code)) +
+        (info.used ? '<span class="cp-stamp"><span>Used</span></span>' : info.expired ? '<span class="cp-stamp grey"><span>Expired</span></span>' : "") + "</div>" +
+      '<div class="cp-code" translate="no">' + R.pretty(code) + "</div>" +
+      '<p class="t-sub cp-note">' + (info.used ? "Used · " + A.when(info.used.at)
+        : info.expired ? "Expired" : "Show this at the cashier. They scan the QR code or type the digits.") + "</p>" +
+      (off ? "" : '<p class="cp-until">Valid until ' + info.validUntil + "</p>") +
+      '<div class="panel-actions">' +
+        (off ? "" : '<a class="btn btn-soft block" href="cashier.html#c=' + code + '" target="_blank" rel="noopener">Open the cashier page (demo)</a>') +
+        '<a class="btn btn-dark lg block" href="#wallet">Done</a>' +
+      "</div>";
+    $("coupon-overlay").classList.remove("hidden");
+  }
+  // The cashier page in another tab of this browser marked a coupon used: show it straight away.
+  window.addEventListener("storage", function (e) {
+    if (e.key !== "evweb:usedCoupons" && e.key !== "evweb:rewardEarned") return;
+    if ($("view-wallet").classList.contains("hidden")) return;
+    renderRewards();
+    var m = location.hash.match(/^#coupon\/(\d{9})/);
+    if (m && !$("coupon-overlay").classList.contains("hidden")) {
+      var was = $("coupon-panel").querySelector(".cp-stamp");
+      openCoupon(m[1]);
+      var info = R.inspect(m[1]);
+      if (info.used && !was) A.toast("Coupon used · " + info.partner.venue);
+    }
+  });
+
   /* ---------- Wallet ---------- */
   function renderWallet() {
+    renderRewards();
     $("w-balance").textContent = A.fmt(A.balance());
     var list = A.activity();
     if (!list.length) {
@@ -702,9 +785,11 @@
       if (arg) { if (!startSession(arg)) return; fresh = true; }
       showView("charging");
       renderCharging(fresh);
-    } else if (name === "wallet") {
+    } else if (name === "wallet" || name === "rewards" || name === "coupon") {
       showView("wallet");
       renderWallet();
+      if (name === "rewards") $("rewards").scrollIntoView({ block: "start" });
+      if (name === "coupon" && arg) openCoupon(arg);
     } else if (name === "profile") {
       showView("profile");
       renderProfile();

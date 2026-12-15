@@ -81,6 +81,12 @@ Start charging → Scan opens the phone's camera and reads the QR code on a char
 BarcodeDetector where it has one, otherwise the jsQR library). The camera needs an https:// address, which GitHub Pages has.
 To try it, open `stickers.html` on a computer and scan a code with the phone.
 
+Wallet → Rewards (demo): every charge of 20 kWh or more earns one charge for rewards, and charges buy coupons at
+example partner venues (2 → a croissant at Bon!, 3 → a hot dog at Oqtepa Lavash, 4 → a burger at Black Star Burger;
+there are no agreements with them). A coupon is a QR code plus 9 digits. The till opens `mobile/cashier.html`, scans or
+types it and marks it as given (`js/rewards.js`). In this demo the check runs in the browser; a real service must issue
+and redeem coupons on the server so each one works only once at every till.
+
 Both use the same shared code (`js/app.js`) and the same server. On a phone, the full website
 shows a bar that offers the mobile version. Some mobile buttons (Navigate, Reserve, Top up, Receipts, Add a car, Help)
 still open the full-website pages, which also work on phones. When you get there from the mobile website, their
@@ -116,6 +122,7 @@ Uzbek is written in the Latin alphabet (oʻ, gʻ).
 | `help.html` | Searchable FAQ + notification settings |
 | `telegram.html` | Telegram Mini App page with an animated chat preview |
 | `partner.html` | Form for charging-station owners |
+| `mobile/cashier.html` | The till's page for partner venues: check a driver's coupon (scan or type), mark it as given |
 | `stickers.html` | Printable QR codes, one per station, to stick on chargers (each opens `mobile/#charging/<id>`) |
 
 ## Things to change first
