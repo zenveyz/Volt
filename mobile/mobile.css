@@ -32,7 +32,7 @@
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
   --on-ink: #FFFFFF;                                          /* text and icons on --ink */
-  --map-bg: #F2EFE9;
+  --map-bg: #F4F3EE;
   --frame: #E3E3E8;                                           /* around the phone frame on a computer */
   --warn-bg: #FDECEA;
   --warn-text: #A5281C;
@@ -71,7 +71,7 @@
   --amber-tint: rgba(242, 163, 58, .18);
   --red: #FF5A4F;
   --shadow: 0 4px 18px rgba(0, 0, 0, .45);
-  --map-bg: #1E2230;
+  --map-bg: #1C2026;
   --frame: #111113;
   --warn-bg: rgba(255, 90, 79, .16);
   --warn-text: #FF8A80;
@@ -898,3 +898,12 @@ apple-pay-button { display: block; width: 100%; --apple-pay-button-width: 100%; 
 :root[data-theme="dark"] .bk-banner { background: #24211D; }
 :root[data-theme="dark"] .panel { box-shadow: inset 0 .5px 0 #2E2B26; }
 :root[data-theme="dark"] .rw-segs i.on { background: var(--btn-green); }
+
+/* Lists in sheets (theme, language, payment, notifications): straight rows with a thin line, like the profile */
+.pay-list { margin: -4px 0 0; }
+.pay-list .item { border-radius: 0; padding: 14px 0; min-height: 54px; background: none; }
+.pay-list .item + .item { border-top: .5px solid var(--line-2); }
+.pay-list .item.selected { background: none; }
+.pay-list .pay-opt:active { background: none; opacity: .6; }
+.faq .credits { font-size: 12px; line-height: 1.7; }
+.faq .credits a { text-decoration: underline; text-underline-offset: 2px; }

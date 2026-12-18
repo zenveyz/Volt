@@ -762,6 +762,8 @@
     ["to book a busy charger", "бронь занятой зарядки", "band stansiyani bron qilish"],
     ["Charge and get a treat.", "Заряжайтесь и получайте угощение.", "Quvvatlang va sovgʻa oling."],
     ["Every charge of 20 kWh or more counts. Swap your charges for a coupon at a café near the charger.", "Считается каждая зарядка от 20 кВт·ч. Обменяйте зарядки на купон в кафе рядом со станцией.", "20 kVt·soat va undan koʻp har bir quvvatlash hisoblanadi. Quvvatlashlarni stansiya yonidagi kafeda kuponga almashtiring."],
+    ["Photo credits", "Авторы фото", "Foto mualliflari"],
+    ["Backgrounds removed. Source: Wikimedia Commons.", "Фон удалён. Источник: Wikimedia Commons.", "Fon olib tashlangan. Manba: Wikimedia Commons."],
     ["Now in Tashkent", "Теперь в Ташкенте", "Endi Toshkentda"],
     ["Every charger in Tashkent. One app.", "Все зарядки Ташкента. Одно приложение.", "Toshkentdagi barcha stansiyalar. Bitta ilovada."],
     ["See which stations are free right now, filter by your car's connector, reserve a spot and pay with Payme or Click. In Uzbek, Russian or English.", "Смотрите, какие станции свободны прямо сейчас, фильтруйте по разъёму вашего автомобиля, бронируйте место и платите через Payme или Click. На узбекском, русском или английском.", "Qaysi stansiyalar hozir boʻshligini koʻring, avtomobilingiz ulagichi boʻyicha saralang, joy band qiling va Payme yoki Click orqali toʻlang. Oʻzbek, rus yoki ingliz tilida."],

@@ -383,30 +383,30 @@
 
   /* ---------- Map ----------
      Vector map from OpenFreeMap (free, no key), drawn by MapLibre. Both themes use the detailed
-     "Liberty" style, recoloured with our own palette ("Apple Maps" look): warm and colourful by day,
-     blue-graphite at night, so parks, water and main roads stay visible in the dark too.
+     "Liberty" style, recoloured with our own palette: natural but soft (green parks, blue water,
+     white roads, no yellow) by day, and the same in dark graphite at night.
      Switching the theme repaints the map in place. Pins are HTML: a pill with power and a status dot. */
   var MAP_STYLE = "https://tiles.openfreemap.org/styles/liberty";
   var PALETTE = {
-    light: {
-      land: "#F2EFE9", resid: "#ECE7DF", park: "#CDE6B8", parkLine: "#B9DBA0", wood: "#C4E0AE",
-      ice: "#E6EEF0", pitch: "#D6E8C6", hospital: "#F6E1E1", school: "#EFEBD9", sand: "#F2EAC9",
-      aeroway: "#E6E2DA", runway: "#F7F5F1", water: "#A8D3F0",
-      minor: "#FFFFFF", minorCasing: "#DCD6CC", path: "#FFFFFF", secondary: "#FFF3C4", major: "#FFE08A",
-      motorway: "#FFC970", majorCasing: "#E3B65E", rail: "#C9C4BB",
-      bldg: "#E4DFD6", bldgLine: "#D6D0C5", boundary: "#A9A49A",
-      waterLabel: "#3D6E9C", poiText: "#6B6A64", roadLabel: "#6B6A64", placeLabel: "#2E2D2A", transit: "#2E5A80",
-      halo: "#FFFFFF", relief: 1, shield: 1, pattern: 1
+    light: {   // natural but soft: green parks, blue water, white roads, no yellow
+      land: "#F4F3EE", resid: "#EFEDE7", park: "#D3E6C6", parkLine: "#C4DCB4", wood: "#CDE2BE",
+      ice: "#EEF2F3", pitch: "#D9EACD", hospital: "#F3E6E4", school: "#EEEBE1", sand: "#F0EBDC",
+      aeroway: "#EAE8E1", runway: "#F8F7F3", water: "#AFD2EC",
+      minor: "#FFFFFF", minorCasing: "#DEDAD1", path: "#FFFFFF", secondary: "#FFFFFF", major: "#FFFFFF",
+      motorway: "#FFFFFF", majorCasing: "#D0CBC0", rail: "#D2CEC5",
+      bldg: "#EAE8E1", bldgLine: "#DEDBD2", boundary: "#AAA69C",
+      waterLabel: "#4F7EA6", poiText: "#7A7870", roadLabel: "#6B6A64", placeLabel: "#2E2D2A", transit: "#4F6E8C",
+      halo: "#FFFFFF", relief: 0.5, shield: 0.7, pattern: 0.5
     },
-    dark: {
-      land: "#1E2230", resid: "#222738", park: "#1F3B2C", parkLine: "#24432F", wood: "#1E3828",
-      ice: "#2A3140", pitch: "#223D2E", hospital: "#33242B", school: "#2A2A33", sand: "#2F2C25",
-      aeroway: "#262B3A", runway: "#313748", water: "#0F2D4A",
-      minor: "#343B4D", minorCasing: "#1A1E2B", path: "#2C3242", secondary: "#4B5062", major: "#6E5B32",
-      motorway: "#8A6B32", majorCasing: "#3D331F", rail: "#3A4152",
-      bldg: "#2A3042", bldgLine: "#232838", boundary: "#4A5268",
-      waterLabel: "#6E9BC8", poiText: "#8F98AA", roadLabel: "#A3ABBA", placeLabel: "#E3E7EF", transit: "#7FA8D9",
-      halo: "#1E2230", relief: 0.25, shield: 0.6, pattern: 0.08
+    dark: {    // the same idea at night: dark graphite, dim green parks, deep blue water
+      land: "#1C2026", resid: "#1F242A", park: "#1D3224", parkLine: "#223A2A", wood: "#1C2F22",
+      ice: "#262B32", pitch: "#1F3427", hospital: "#2A2226", school: "#23262C", sand: "#28271F",
+      aeroway: "#22262D", runway: "#2E333B", water: "#11293F",
+      minor: "#2B3139", minorCasing: "#16191E", path: "#272C33", secondary: "#333A43", major: "#3A424D",
+      motorway: "#434C58", majorCasing: "#14171C", rail: "#30363F",
+      bldg: "#252A31", bldgLine: "#20242A", boundary: "#4A525E",
+      waterLabel: "#6E97BD", poiText: "#8C949F", roadLabel: "#9AA3AE", placeLabel: "#E3E7EC", transit: "#8EA9C6",
+      halo: "#1C2026", relief: 0.2, shield: 0.5, pattern: 0.08
     }
   };
   var styleReady = false;
@@ -1780,9 +1780,6 @@
     pic.innerHTML = photo ? '<img src="' + A.esc(photo.src) + '" alt="" loading="lazy">' : CAR_ICON.replace(/22/g, "34");
     var im = pic.querySelector("img");
     if (im && !im.complete) { pic.classList.add("loading"); im.onload = im.onerror = function () { pic.classList.remove("loading"); }; }
-    $("p-credit").classList.toggle("hidden", !photo);
-    if (photo) $("p-credit").innerHTML = '<span>Photo</span>: <a href="' + A.esc(photo.page) + '" target="_blank" rel="noopener" translate="no">' +
-      A.esc(photo.by) + "</a>, " + A.esc(photo.lic) + ' · <span>background removed</span> · <span translate="no">Wikimedia Commons</span>';
     $("p-car2").textContent = carName;
     $("p-conns").innerHTML = car.conns.map(function (t) { return "<span>" + C[t].name + "</span>"; }).join("");
     var fit = S.filter(function (st) { return A.status(st, car).kind !== "none"; }).length;
@@ -1841,12 +1838,21 @@
     ["news", "News and offers", "New stations and bonus promotions"]
   ];
   function alertsSaved() { return A.store.get("alerts", { n80: true, resv: true, fav: true, low: true, news: false }); }
+  // The car photos are free photos from Wikimedia Commons; their licences ask for the author's name,
+  // so the credits live here instead of under the car on the profile.
+  function photoCredits() {
+    return '<details class="faq"><summary><span>Photo credits</span>' + ICON.chev + '</summary><p class="credits">' +
+      Object.keys(CAR_PHOTOS).map(function (k) {
+        var ph = CAR_PHOTOS[k];
+        return '<span translate="no">' + A.esc(k) + '</span>: <a href="' + A.esc(ph.page) + '" target="_blank" rel="noopener" translate="no">' + A.esc(ph.by) + "</a>, " + A.esc(ph.lic);
+      }).join("<br>") + '<br><span>Backgrounds removed. Source: Wikimedia Commons.</span></p></details>';
+  }
   function openHelp() {
     var bot = A.config.telegramBot;
     openPay(sheetTop("Help & support", "#profile") +
       '<div class="faq-list">' + FAQ.map(function (f) {
         return '<details class="faq"><summary><span>' + f[0] + "</span>" + ICON.chev + "</summary><p>" + f[1] + "</p></details>";
-      }).join("") + "</div>" +
+      }).join("") + photoCredits() + "</div>" +
       '<div class="help-contact"><strong>Still need help?</strong><span class="t-sub">Chat with our team on Telegram in Uzbek, Russian or English.</span>' +
         (bot ? '<a class="btn btn-dark block tg-btn" href="https://t.me/' + encodeURIComponent(bot) + '" target="_blank" rel="noopener">' + TG + "Chat on Telegram</a>"
              : '<button type="button" class="btn btn-dark block tg-btn" id="help-tg">' + TG + "Chat on Telegram</button>") + "</div>", "#profile");
