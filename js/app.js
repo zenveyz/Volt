@@ -371,14 +371,15 @@
       }).join("") + "</div>";
   }
   function headerHTML(kind, active) {
-    var logo = '<a class="logo" href="index.html"><span class="logo-mark">' + icon.bolt("#3DD68C", 18) + '</span><span data-brand></span></a>';
+    var logo = '<a class="logo" href="index.html"><span class="logo-mark">' + icon.bolt("#FFFFFF", 18) + '</span><span data-brand></span></a>';
     var nav, end;
     if (kind === "site") {
       nav = '<nav class="nav" aria-label="Main">' +
-        '<a href="index.html#features">Features</a>' +
+        '<a href="map.html">Map</a>' +
         '<a href="index.html#how">How it works</a>' +
+        '<a href="index.html#rewards">Rewards</a>' +
         '<a href="partner.html"' + (active === "partner" ? ' aria-current="page"' : "") + ">For station owners</a></nav>";
-      end = '<div class="header-end">' + langSwitch() + '<a class="btn btn-dark sm" href="map.html">Open map</a></div>';
+      end = '<div class="header-end">' + langSwitch() + '<a class="btn btn-dark sm" href="mobile/">Open the app</a></div>';
     } else {
       var links = [["map", "map.html", "Map"], ["charging", "charging.html", "Charging"], ["account", "account.html", "Wallet &amp; account"]];
       nav = '<nav class="nav" aria-label="Main">' + links.map(function (l) {

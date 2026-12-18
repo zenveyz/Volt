@@ -6,7 +6,7 @@
   var A = window.APP;
   var $ = function (id) { return document.getElementById(id); };
 
-  var bolt = '<svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" fill="#3DD68C"/></svg>';
+  var bolt = '<svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" fill="#FFFFFF"/></svg>';
   $("stickers").innerHTML = (window.STATIONS || []).map(function (st) {
     var link = new URL("mobile/#charging/" + st.id, location.href).href;
     return '<div class="sticker">' +

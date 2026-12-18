@@ -87,7 +87,7 @@
     var st = A.stationById(state.sel), s = A.status(st, car), isFav = favs.indexOf(st.id) !== -1;
     var fresh = st.verifiedMin != null && st.verifiedMin <= 60 && st.lastReport !== "broken";
     var cta;
-    if (s.cta === "charge") cta = '<a class="btn btn-dark lg block" href="charging.html?station=' + st.id + '">' + A.icon.bolt("#3DD68C", 16) + "Start charging · " + C[s.best.type].name + "</a>";
+    if (s.cta === "charge") cta = '<a class="btn btn-dark lg block" href="charging.html?station=' + st.id + '">' + A.icon.bolt("#FFFFFF", 16) + "Start charging · " + C[s.best.type].name + "</a>";
     else if (s.cta === "queue") cta = '<a class="btn btn-dark lg block" href="reserve.html?station=' + st.id + '&amp;mode=queue">Join the queue · ~' + s.eta + " min</a>";
     else if (s.cta === "offline") cta = '<button type="button" class="btn lg block" disabled>No working connectors</button>';
     else cta = '<a class="btn btn-soft lg block" href="add-car.html">No connector fits your car</a>';
