@@ -855,3 +855,46 @@ apple-pay-button { display: block; width: 100%; --apple-pay-button-width: 100%; 
 :root[data-theme="dark"] .mpin.sel .mpin-pill { background: var(--btn-green); color: var(--btn-green-ink); }
 :root[data-theme="dark"] .mpin.sel .mpin-tail { background: var(--btn-green); }
 :root[data-theme="dark"] .cam-btn { background: var(--btn-green); color: var(--btn-green-ink); }
+
+/* Mouse drag scrolling (mobile.js): no text selection and no snapping while dragging */
+.drag-scrolling, .drag-scrolling * { -webkit-user-select: none !important; user-select: none !important; cursor: grabbing !important; }
+.drag-scrolling .cards, .drag-scrolling .garage, .drag-scrolling .card-row-pics, .drag-scrolling .rw-row { scroll-snap-type: none; }
+
+/* Dark theme: no glow. Flat colours only (the soft lights behind the car and the reward, and the glowing shadows, are gone) */
+:root[data-theme="dark"] .btn-dark, :root[data-theme="dark"] .btn-dark.is-busy[disabled] { box-shadow: none; }
+:root[data-theme="dark"] .tabbar a.scan { box-shadow: none; }
+:root[data-theme="dark"] .car-card, :root[data-theme="dark"] .car-card.has-photo { background: #0B0B0C; }
+:root[data-theme="dark"] .rw-next { background: #0B0B0C; }
+.car-card-ic.photo img { filter: none; }
+
+/* ---------- Dark theme colours: warm charcoal + soft blue (light theme stays black and white) ----------
+   Overrides the variant C colours above; the same accent is used for the main buttons and for "free". */
+:root[data-theme="dark"] {
+  --bg: #12110F;
+  --surface: #1C1A17;
+  --fill: #2A2723;
+  --fill-2: #36322D;
+  --line: #2E2B26;
+  --line-2: #3A362F;
+  --text: #F2EEE7;
+  --ink: #F2EEE7;
+  --on-ink: #12110F;
+  --muted: #9A9288;
+  --icon: #8C857B;
+  --green: #8AA6E0;
+  --green-text: #8AA6E0;
+  --green-tint: rgba(138, 166, 224, .14);
+  --hair: inset 0 0 0 .5px #2E2B26;
+  --btn-green: #8AA6E0;
+  --btn-green-ink: #0F1219;
+  --glass-top: rgba(42, 39, 35, .74);
+  --glass-bottom: rgba(28, 26, 23, .68);
+  --tab-ink: rgba(242, 238, 231, .62);
+  --frame: #0B0A09;
+}
+:root[data-theme="dark"] .btn-soft, :root[data-theme="dark"] .st-act, :root[data-theme="dark"] .pill-btn { background: #2E2A25; }
+:root[data-theme="dark"] .car-card, :root[data-theme="dark"] .car-card.has-photo, :root[data-theme="dark"] .rw-next { background: #1C1A17; }
+:root[data-theme="dark"] .rw-next-icon { background: #2A2723; }
+:root[data-theme="dark"] .bk-banner { background: #24211D; }
+:root[data-theme="dark"] .panel { box-shadow: inset 0 .5px 0 #2E2B26; }
+:root[data-theme="dark"] .rw-segs i.on { background: var(--btn-green); }

@@ -564,7 +564,7 @@
     var dark = pref === "dark" || (pref === "auto" && darkQuery && darkQuery.matches);
     document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", dark ? "#000000" : "#F5F5F7");
+    if (meta) meta.setAttribute("content", dark ? "#12110F" : "#F5F5F7");
     document.querySelectorAll("#theme-switch [data-theme-opt]").forEach(function (b) {
       b.setAttribute("aria-checked", String(b.dataset.themeOpt === pref));
     });
@@ -2058,6 +2058,72 @@
       A.toast("Showing chargers near you");
     }, useDefault, { timeout: 8000, maximumAge: 60000 });
   });
+
+  /* ---------- Drag to scroll with a mouse ----------
+     On a phone a finger scrolls by itself. On a computer (and in a phone preview on a computer) dragging with
+     the mouse would only select text, so a drag on a screen, a panel or a row of cards scrolls it like a finger,
+     with a short glide after letting go. A drag is not a click. Maps, inputs and the tab bar keep their own drag. */
+  (function () {
+    var d = null, glide = 0, noClickUntil = 0;
+    window.addEventListener("click", function (ev) {     // the click that ends a drag is not a tap
+      if (performance.now() < noClickUntil) { ev.preventDefault(); ev.stopPropagation(); }
+    }, true);
+    function box(t) {
+      if (t.closest("input, textarea, select, .tabbar, .grab, .m-map, .cam")) return null;
+      return t.closest(".cards, .garage, .card-row-pics, .rw-row, .view.scroll, .panel");
+    }
+    document.addEventListener("pointerdown", function (e) {
+      if (e.pointerType !== "mouse" || e.button !== 0) return;
+      var b = box(e.target);
+      if (!b) return;
+      cancelAnimationFrame(glide);
+      var horiz = b.matches(".cards, .garage, .card-row-pics, .rw-row");
+      d = { b: b, horiz: horiz, x: e.clientX, y: e.clientY, start: horiz ? b.scrollLeft : b.scrollTop, moved: false, v: 0, last: horiz ? e.clientX : e.clientY, t: performance.now() };
+    });
+    document.addEventListener("pointermove", function (e) {
+      if (!d) return;
+      var delta = d.horiz ? e.clientX - d.x : e.clientY - d.y;
+      if (!d.moved) {
+        if (Math.abs(delta) < 6) return;
+        d.moved = true;
+        document.documentElement.classList.add("drag-scrolling");
+        if (d.horiz) d.b.style.scrollSnapType = "none";    // snapping would pull it back while dragging
+        if (window.getSelection) window.getSelection().removeAllRanges();
+      }
+      var pos = d.horiz ? e.clientX : e.clientY, now = performance.now();
+      if (now > d.t) d.v = 0.7 * ((pos - d.last) / (now - d.t)) + 0.3 * d.v;
+      d.last = pos; d.t = now;
+      if (d.horiz) d.b.scrollLeft = d.start - delta; else d.b.scrollTop = d.start - delta;
+    });
+    function end() {
+      if (!d) return;
+      var g = d;
+      d = null;
+      document.documentElement.classList.remove("drag-scrolling");
+      if (!g.moved) return;
+      noClickUntil = performance.now() + 80;
+      if (g.horiz) {                                       // settle on the nearest card, then snap as usual
+        var kids = [].slice.call(g.b.children).filter(function (k) { return k.offsetWidth; }), pad = parseFloat(getComputedStyle(g.b).paddingLeft) || 0;
+        var flick = g.v < -0.3 ? 1 : g.v > 0.3 ? -1 : 0, here = g.b.scrollLeft, best = 0, bestD = Infinity;
+        kids.forEach(function (k, i) { var dd = Math.abs(k.offsetLeft - pad - here); if (dd < bestD) { bestD = dd; best = i; } });
+        if (flick && kids[best] && Math.abs(kids[best].offsetLeft - pad - here) < 40) best = Math.max(0, Math.min(kids.length - 1, best + flick));
+        var target = kids[best] ? kids[best].offsetLeft - pad : here;
+        g.b.scrollTo({ left: target, behavior: document.visibilityState === "visible" ? "smooth" : "auto" });
+        setTimeout(function () { g.b.style.scrollSnapType = ""; }, 450);
+        return;
+      }
+      // pages glide a little after a flick; rows of cards don't (they snap to a card instead)
+      var v = g.horiz || performance.now() - g.t > 80 ? 0 : Math.max(-2.5, Math.min(2.5, g.v)) * 16;   // px per frame
+      (function step() {
+        if (Math.abs(v) < 0.5) return;
+        if (g.horiz) g.b.scrollLeft -= v; else g.b.scrollTop -= v;
+        v *= 0.92;
+        glide = requestAnimationFrame(step);
+      })();
+    }
+    document.addEventListener("pointerup", end);
+    document.addEventListener("pointercancel", end);
+  })();
 
   /* ---------- Without internet ----------
      sw.js keeps a copy of the app, the stations and the map tiles you have seen, so the app still opens and
