@@ -19,6 +19,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { DatabaseSync } = require("node:sqlite");
+const { checkInitData } = require("./telegram-auth");   // Telegram Mini App sign-in check
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || "0.0.0.0";   // 0.0.0.0 = phones on the same Wi-Fi can open it too
@@ -316,6 +317,17 @@ async function handleApi(req, res, urlPath) {
     insertReport.run(id, status, client, Date.now());
     console.log(`${new Date().toLocaleTimeString()}  report: ${id} → ${status}`);
     return sendJSON(res, 201, { station: oneStation(id) });
+  }
+
+  // Telegram Mini App sign-in: is this initData really from Telegram? Needs TELEGRAM_BOT_TOKEN (the bot's
+  // token from @BotFather) in the environment; it never leaves this server. Always answers 200 with ok true/false.
+  if (urlPath === "/api/telegram/verify" && req.method === "POST") {
+    let body;
+    try { body = await readJSON(req); }
+    catch (err) { return sendJSON(res, err.status || 400, { error: err.message }); }
+    const token = process.env.TELEGRAM_BOT_TOKEN;
+    if (!token) return sendJSON(res, 200, { ok: false, reason: "no-token" });
+    return sendJSON(res, 200, checkInitData(String(body.initData || ""), token));
   }
 
   if (urlPath === "/api/pay-requests" && req.method === "POST") {

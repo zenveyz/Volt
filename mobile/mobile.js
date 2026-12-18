@@ -17,17 +17,19 @@
   var here = A.here();
   var favs = A.store.get("favs", []);
   var sent = {};                                     // stations reported during this visit
-  var filters = { avail: false, fast: false, q: "" };
+  var filters = { avail: false, fast: false, q: "", minKw: 0, h24: false, amen: [] };   // the chips and the Filters sheet
   var map = null, markers = {}, me = null;
   var selected = null;                               // station shown in the sheet
   var chargeTimer = null;
 
   var RING = 766.5;                                  // circumference of the charging ring
 
+  var BELL = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 19.5a2 2 0 0 0 4 0"/></svg>';
   var ICON = {
     nav: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m3 11 18-8-8 18-2-8-8-2z"/></svg>',
     clock: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>',
-    close: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>'
+    close: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+    chev: '<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>'
   };
   function heart(on) {
     return '<svg width="16" height="16" viewBox="0 0 24 24" fill="' + (on ? "#E5484D" : "none") + '" stroke="' + (on ? "#E5484D" : "currentColor") + '" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>';
@@ -52,10 +54,18 @@
       var s = A.status(st, car);
       if (s.kind === "none") return false;
       if (filters.avail && s.kind !== "free") return false;
-      if (filters.fast && A.maxKw(st) < 100) return false;
+      if (A.maxKw(st) < Math.max(filters.fast ? 100 : 0, filters.minKw)) return false;
+      if (filters.h24 && st.hours !== "Open 24/7") return false;
+      if (filters.amen.length && !filters.amen.every(function (a) { return hasAmenity(st, a); })) return false;
       if (filters.q && (st.name + " " + st.district + " " + st.id + " " + A.t(st.name) + " " + A.t(st.district)).toLowerCase().indexOf(filters.q) === -1) return false;
       return true;
     }).sort(function (a, b) { return dist(a) - dist(b); });
+  }
+  var AMENITY = { cafe: /Café|Food court/, restroom: /Restroom/, parking: /Parking/ };
+  function hasAmenity(st, key) { return st.amenities.some(function (a) { return AMENITY[key].test(a); }); }
+  // A short buzz on important actions (phones that support it; iPhones ignore it). Only after a tap, as browsers require.
+  function buzz(ms) {
+    try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(ms || 12); } catch (e) { /* not allowed here */ }
   }
   function go(hash) {
     if (location.hash === hash) route(); else location.hash = hash;
@@ -65,8 +75,16 @@
   var VIEWS = ["map", "charging", "wallet", "cards", "profile"];
   var TAB_OF = { cards: "wallet" };                     // screens inside a tab keep that tab lit
   var currentView = null;
+  var shownView = null;
   function showView(name) {
     VIEWS.forEach(function (v) { $("view-" + v).classList.toggle("hidden", v !== name); });
+    if (shownView && shownView !== name) {             // a new screen fades and rises in a little
+      var el = $("view-" + name);
+      el.classList.remove("view-enter");
+      void el.offsetWidth;
+      el.classList.add("view-enter");
+    }
+    shownView = name;
     var tab = TAB_OF[name] || name;
     document.querySelectorAll(".tabbar [data-tab]").forEach(function (a) {
       if (a.dataset.tab === tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
@@ -491,7 +509,7 @@
     return v.height && n.height ? Math.max(0, v.bottom - n.top) : 260;
   }
   function initMap() {
-    if (!window.maplibregl) { $("map-fallback").classList.remove("hidden"); return; }
+    if (!window.maplibregl) { $("map-fallback").classList.remove("hidden"); $("map-skel").classList.add("gone"); return; }
     try {
       map = new maplibregl.Map({
         container: "map",
@@ -512,6 +530,8 @@
     map.touchZoomRotate.disableRotation();
     map.on("style.load", function () { styleReady = true; paintMap(); labelLanguage(); });   // our colours and language before the first tiles show
     map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-left");
+    map.once("load", function () { $("map-skel").classList.add("gone"); });
+    setTimeout(function () { $("map-skel").classList.add("gone"); }, 9000);   // never stay forever
     map.once("load", function () {                      // map credits stay behind the small (i) button until tapped
       var attrib = map.getContainer().querySelector(".maplibregl-ctrl-attrib");
       if (attrib) attrib.classList.remove("maplibregl-compact-show");
@@ -578,15 +598,27 @@
     var fresh = st.verifiedMin != null && st.verifiedMin <= 60 && st.lastReport !== "broken";
     var cta;
     if (s.cta === "charge") cta = '<a class="btn btn-dark lg block" href="#charging/' + st.id + '">' + A.icon.bolt("currentColor", 16) + "Start charging · " + C[s.best.type].name + "</a>";
-    else if (s.cta === "queue") cta = '<a class="btn btn-dark lg block" href="../reserve.html?station=' + st.id + '&amp;mode=queue">Join the queue · ~' + s.eta + " min</a>";
+    else if (s.cta === "queue") cta = '<a class="btn btn-dark lg block" href="#book/' + st.id + '">' + ICON.clock + "Book the next free · " + A.fmt(BOOK_FEE) + " so'm</a>";
     else if (s.cta === "offline") cta = '<button type="button" class="btn lg block" disabled>No working connectors</button>';
     else cta = '<a class="btn btn-soft lg block" href="#car">No connector fits your car</a>';
+    var bk = booking();
+    if (bk && bk.stationId === st.id) {
+      cta = bookingPhase(bk) === "held"
+        ? '<a class="btn btn-dark lg block" href="#charging/' + st.id + '">' + A.icon.bolt("currentColor", 16) + "Start charging · your booking</a>"
+        : '<a class="btn btn-dark lg block" href="#booking">' + ICON.clock + "Your booking</a>";
+    }
+    if (s.cta === "queue" && !(bk && bk.stationId === st.id)) {
+      var watching = !!A.store.get("watch", {})[st.id];
+      cta += '<button type="button" class="btn btn-soft block" data-act="watch">' + BELL + (watching ? "We'll notify you · Cancel" : "Notify me when it's free") + "</button>";
+    }
     var avail = s.kind === "none" ? "Doesn't fit your car" : availText(s);
     var tabs = [["overview", "Overview"], ["conns", "Connectors"], ["reviews", "Reviews"]];
     var body;
     if (stTab === "conns") body = st.connectors.map(connRow).join("");
     else if (stTab === "reviews") {
+      var myRate = A.store.get("ratings", {})[st.id];
       body = '<div class="checked">' + checkIcon(fresh) + A.checkedText(st) + "</div>" +
+        (myRate ? '<div class="my-rate"><span class="t-sub">Your rating</span><span class="stars-read" aria-label="' + myRate + ' of 5">' + "★★★★★".slice(0, myRate) + '<i>' + "★★★★★".slice(myRate) + "</i></span></div>" : "") +
         (sent[st.id]
           ? '<div class="report done">Thanks! Other drivers now see your report.</div>'
           : '<div class="report"><span class="t-sub">Is this station working right now?</span><div class="row">' +
@@ -609,7 +641,7 @@
       '<div class="st-acts">' +
         // Navigate opens the route in Yandex Maps (the app if the phone has it).
         act(ICON.nav, "Navigate", 'href="' + routeUrl(st) + '" target="_blank" rel="noopener"') +
-        (s.cta === "charge" ? act(ICON.clock, "Reserve", 'href="../reserve.html?station=' + st.id + '"') : act(ICON.clock, "Queue", 'href="../reserve.html?station=' + st.id + '&amp;mode=queue"')) +
+        act(ICON.clock, "Book", 'href="#book/' + st.id + '"') +
         act(heart(isFav), isFav ? "Saved" : "Save", 'data-act="fav" aria-pressed="' + isFav + '"') +
       "</div>" + cta +
       '<div class="st-tabs" role="tablist">' + tabs.map(function (t) {
@@ -637,7 +669,13 @@
     var b = e.target.closest("[data-act]");
     if (!b || !selected) return;
     var id = selected;
-    if (b.dataset.act === "tab") {
+    if (b.dataset.act === "watch") {
+      var w = A.store.get("watch", {});
+      if (w[id]) { delete w[id]; A.toast("Notification cancelled"); }
+      else { w[id] = Date.now(); A.toast("We'll message you on Telegram when it's free"); buzz(); }
+      A.store.set("watch", w);
+      openStation(id, false);
+    } else if (b.dataset.act === "tab") {
       stTab = b.dataset.tabId;
       openStation(id, false);
     } else if (b.dataset.act === "fav") {
@@ -707,14 +745,28 @@
   function startSession(id) {
     var st = findStation(id);
     if (!st) return false;
-    var s = A.status(st, car);
+    if (A.balance() < 0 && !A.activeSession()) {
+      A.toast("Your wallet is below zero. Top up to charge again");
+      go("#topup");
+      return false;
+    }
+    var s = A.status(st, car), bk = booking();
+    if (bk && bk.stationId === id) {
+      if (bookingPhase(bk) === "wait") { A.toast("Your connector isn't free yet"); go("#booking"); return false; }
+      A.store.set("booking", null);                 // held for you: start on the booked connector
+      if (!A.activeSession()) A.newSession(st, { type: bk.connType, kw: bk.kw, bay: bk.bay });
+      A.toast("Booking used");
+      A.store.set("lastStation", id);
+      history.replaceState(null, "", "#charging");
+      return true;
+    }
     if (s.cta !== "charge") {
       A.toast(s.cta === "queue" ? "No free connector that fits your car right now" : "This station can't charge your car right now");
       go("#station/" + id);
       return false;
     }
     var active = A.activeSession();                 // a session already running here just continues
-    if (!active || active.stationId !== id) A.newSession(st, s.best);
+    if (!active || active.stationId !== id) { A.newSession(st, s.best); buzz(20); }
     A.store.set("lastStation", id);
     history.replaceState(null, "", "#charging");
     return true;
@@ -785,13 +837,31 @@
         A.store.set("activeSession", active);
         A.toast("Battery reached 80%. Telegram message sent (example)");
       }
-      if (c.done && shown >= c.pct && !doneScreen) {
+      $("ch-fault").classList.toggle("hidden", !active.fault);
+      $("ch-end").classList.toggle("hidden", !!active.fault || c.done);
+      $("ch-sim-fault").classList.toggle("hidden", !!active.fault || c.done);
+      if (c.done && shown >= c.pct && !doneScreen && !active.fault) {
         doneScreen = ChargeDone.open($("app"), active, { onMoved: finishSession });
       }
     }
     tick();
     chargeTimer = setInterval(tick, 100);
   }
+  $("ch-sim-fault").addEventListener("click", function () {
+    var active = A.activeSession();
+    if (!active || A.chargeState(active).done) return;
+    active.fault = true;
+    A.stopSession(active);
+    A.store.set("activeSession", active);
+    buzz([30, 60, 30]);
+    renderCharging(false);
+  });
+  $("ch-fault-end").addEventListener("click", function () { finishSession(); });
+  $("ch-fault-report").addEventListener("click", function () {
+    var active = A.activeSession();
+    if (active) A.report(active.stationId, "broken");
+    this.disabled = true;
+  });
   $("ch-notify").addEventListener("change", function () {
     A.store.set("notify80", this.checked);
   });
@@ -849,6 +919,7 @@
     if (!b) return;
     var code = R.take(Number(b.dataset.take));
     if (!code) return;
+    buzz(20);
     A.toast("Coupon ready");
     go("#coupon/" + code);
   });
@@ -902,6 +973,12 @@
   var PLUS = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
   // One row of the activity list. "base" is where it opens: #receipt/3 from the wallet, #history/3 from History.
   function activityRow(e, i, base) {
+    if (e.type === "booking" || e.type === "booking-refund") {
+      var bs = findStation(e.stationId), back = e.type === "booking-refund";
+      return '<a class="item" href="' + base + i + '"><span class="tile sm grey">' + ICON.clock + "</span>" +
+        '<span class="grow"><span class="t-title">' + (back ? "Booking refunded" : "Booking") + " · " + A.esc(bs ? bs.name : "") + '</span><span class="t-sub">' + A.when(e.at) + "</span></span>" +
+        '<span class="t-title' + (back ? " green" : "") + '">' + (back ? "+" : "−") + A.fmt(e.amount) + "</span></a>";
+    }
     if (e.type === "topup") {
       return '<a class="item" href="' + base + i + '"><span class="tile sm grey">' + PLUS + "</span>" +
         '<span class="grow"><span class="t-title">Top-up · ' + A.esc(e.method) + '</span><span class="t-sub">' + A.when(e.at) + "</span></span>" +
@@ -919,6 +996,7 @@
   function renderWallet() {
     renderRewards();
     $("w-balance").textContent = A.fmt(A.balance());
+    $("w-balance").closest(".balance").classList.toggle("neg", A.balance() < 0);
     var list = A.activity();
     $("w-activity").innerHTML = list.length
       ? list.slice(0, 10).map(function (e, i) { return activityRow(e, i, "#receipt/"); }).join("")
@@ -1036,6 +1114,7 @@
     return false;
   }
   function topupDone(amount, label) {
+    buzz(20);
     A.addBalance(amount);
     A.addActivity({ type: "topup", amount: amount, method: label });
     renderWallet();
@@ -1219,7 +1298,15 @@
   function kv(label, value) { return '<div class="kv"><span>' + label + "</span><span>" + value + "</span></div>"; }
   function openReceipt(e, back, justDone) {
     if (!e) { go(back); return; }
-    var no = (e.type === "topup" ? "T-" : "R-") + String(e.at).slice(-8);
+    var no = (e.type === "topup" ? "T-" : /^booking/.test(e.type) ? "B-" : "R-") + String(e.at).slice(-8);
+    if (/^booking/.test(e.type)) {
+      var bst = findStation(e.stationId), refund = e.type === "booking-refund";
+      openPay(sheetTop("Receipt", back) +
+        '<div class="rc-total"><span class="t-sub">' + (refund ? "Booking refunded" : "Booking") + '</span><strong' + (refund ? ' class="green"' : "") + ">" + (refund ? "+" : "") + A.fmt(e.amount) + " <small>so'm</small></strong></div>" +
+        '<div class="kv-list">' + kv("Station", A.esc(bst ? bst.name : "")) + kv("Paid with", "Wallet") + kv("Time", A.when(e.at)) + kv("Receipt", no) + "</div>" +
+        '<a class="btn btn-dark lg block" href="' + back + '">Done</a>', back);
+      return;
+    }
     if (e.type === "topup") {
       openPay(sheetTop("Receipt", back) +
         '<div class="rc-total"><span class="t-sub">Top-up</span><strong class="green">+' + A.fmt(e.amount) + " <small>so'm</small></strong></div>" +
@@ -1246,10 +1333,32 @@
         kv("Started · Ended", A.clock(started) + " · " + A.clock(e.at)) +
         kv("Receipt", no) +
       "</div>" +
+      (justDone && A.balance() < 0
+        ? '<div class="warn-box neg-box"><span>Your wallet is below zero: ' + A.fmt(A.balance()) + " so'm. Top up to pay for this charge.</span>" +
+          '<a class="btn btn-dark sm" href="#topup">Top up</a></div>' : "") +
+      (justDone ? rateHTML(e.stationId) : "") +
       '<div class="panel-actions"><div class="row">' +
         '<button type="button" class="btn btn-soft" data-share="' + e.at + '">Share</button>' +
         '<a class="btn btn-dark" href="' + back + '">Done</a></div></div>', back);
   }
+  // Stars after a charge, saved per station as "ratings" (the same as the full website's receipt).
+  var STAR = '<svg width="26" height="26" viewBox="0 0 24 24" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1L3.2 9.4l6.1-.8L12 3z"/></svg>';
+  function rateHTML(stationId) {
+    var r = A.store.get("ratings", {})[stationId] || 0;
+    return '<div class="rate" data-station="' + stationId + '"><span class="t-sub">' + (r ? "Thanks! Your rating helps other drivers." : "How was this station?") + '</span><div class="stars" role="radiogroup">' +
+      [1, 2, 3, 4, 5].map(function (n) {
+        return '<button type="button" class="star' + (n <= r ? " on" : "") + '" role="radio" aria-checked="' + (n === r) + '" data-rate="' + n + '" aria-label="' + (n === 1 ? "1 star" : n + " stars") + '">' + STAR + "</button>";
+      }).join("") + "</div></div>";
+  }
+  $("pay-panel").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-rate]");
+    if (!b) return;
+    var box = b.closest(".rate"), ratings = A.store.get("ratings", {});
+    ratings[box.dataset.station] = Number(b.dataset.rate);
+    A.store.set("ratings", ratings);
+    box.outerHTML = rateHTML(box.dataset.station);
+    buzz();
+  });
   function shareReceipt(at) {
     var e = A.activity().filter(function (x) { return String(x.at) === String(at); })[0];
     if (!e) return;
@@ -1299,12 +1408,34 @@
     "Tesla Model Y": { src: "cars/tesla-model-y.webp", by: "Alexander Migl", lic: "CC BY-SA 4.0", page: "https://commons.wikimedia.org/wiki/File:Tesla_Model_Y_(2025)_MYLE_Festival_2025_DSC_9565.jpg" }
   };
   var CAR_ICON = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/></svg>';
-  var carDraft = null, carBack = "#map";
+  var carDraft = null, carBack = "#map", carAdding = false;
+  // Several cars: "garage" keeps them all, "carIdx" which one is in use ("car" stays the one in use, as before).
+  function garage() { var g = A.store.get("garage", null); return g && g.length ? g : [car]; }
+  function carName(c) { return ((c.brand === "Other" ? "" : c.brand + " ") + c.model).trim(); }
+  function useCar(i) {
+    var g = garage();
+    if (!g[i]) return;
+    car = g[i];
+    A.store.set("car", car);
+    A.store.set("carIdx", i);
+    $("car-label").textContent = A.carLabel(car);
+    renderList();
+    renderPins();
+  }
   function carBrand(name) { return CAR_BRANDS.filter(function (b) { return b.name === name; })[0] || CAR_BRANDS[CAR_BRANDS.length - 1]; }
-  function openCar(back) {
+  function openCar(back, adding) {
     carBack = back;
-    carDraft = { brand: carBrand(car.brand).name, model: car.model, conns: car.conns.slice() };
-    openPay(sheetTop("My car", back) +
+    carAdding = !!adding;
+    carDraft = adding ? { brand: "BYD", model: "", conns: ["gbt", "type2"] } : { brand: carBrand(car.brand).name, model: car.model, conns: car.conns.slice() };
+    var g = garage(), idx = Math.min(A.store.get("carIdx", 0), g.length - 1);
+    openPay(sheetTop(adding ? "New car" : "My car", back) +
+      '<div class="garage" role="radiogroup" aria-label="My cars">' + g.map(function (c, i) {
+        var ph = CAR_PHOTOS[c.brand + " " + c.model];
+        return '<button type="button" class="garage-car" role="radio" aria-checked="' + (!adding && i === idx) + '" data-garage="' + i + '">' +
+          (ph ? '<img src="' + A.esc(ph.src) + '" alt="">' : '<span class="garage-ic">' + CAR_ICON + "</span>") +
+          '<span translate="no">' + A.esc(carName(c)) + "</span></button>";
+      }).join("") +
+      '<button type="button" class="garage-car add" data-garage-add aria-pressed="' + !!adding + '"><span class="garage-ic">' + PLUS + "</span><span>Add a car</span></button></div>" +
       '<div class="car-preview"><span class="tile dark">' + CAR_ICON + '</span>' +
         '<span class="grow"><strong id="car-title"></strong><span class="t-sub" id="car-conns"></span></span>' +
         '<span class="car-fit"><b id="car-fit"></b><span class="t-sub">example stations fit this car</span></span></div>' +
@@ -1319,7 +1450,9 @@
         return '<button type="button" class="conn-opt" aria-pressed="false" data-car-conn="' + id + '"><span class="conn-tick">' + A.icon.check(11) + "</span>" +
           '<strong translate="no">' + C[id].name + '</strong><span class="t-sub">' + C[id].note + "</span></button>";
       }).join("") + "</div>" +
-      '<button class="btn btn-dark lg block" type="button" id="car-save">Save car</button>', back);
+      '<button class="btn btn-dark lg block" type="button" id="car-save">Save car</button>' +
+      (!adding && g.length > 1 ? '<button type="button" class="btn-link bk-skip" data-garage-remove>Remove this car</button>' : ""), back);
+    if (adding) $("car-model").value = "";
     updateCar();
   }
   function updateCar() {
@@ -1339,6 +1472,21 @@
   $("pay-panel").addEventListener("click", function (e) {
     if (!carDraft || !$("car-save")) return;
     var d = carDraft, el;
+    if ((el = e.target.closest("[data-garage]"))) {          // switch to another saved car
+      useCar(Number(el.dataset.garage));
+      A.toast("Car in use · " + carName(car));
+      openCar(carBack);
+      return;
+    }
+    if (e.target.closest("[data-garage-add]")) { openCar(carBack, true); return; }
+    if (e.target.closest("[data-garage-remove]")) {
+      var gr = garage(), ri = Math.min(A.store.get("carIdx", 0), gr.length - 1), gone = gr.splice(ri, 1)[0];
+      A.store.set("garage", gr);
+      useCar(0);
+      A.toast("Removed · " + carName(gone));
+      openCar(carBack);
+      return;
+    }
     if ((el = e.target.closest("[data-car-brand]"))) {
       if (el.dataset.carBrand === d.brand) return;
       var b = carBrand(el.dataset.carBrand);
@@ -1357,9 +1505,15 @@
       updateCar();
     } else if (e.target.closest("#car-save")) {
       if (!d.conns.length) return;
-      car = { brand: d.brand, model: d.model.trim() || "Model", conns: d.conns.slice() };
+      var saved = { brand: d.brand, model: d.model.trim() || "Model", conns: d.conns.slice() };
+      var gs = garage().slice(), at = Math.min(A.store.get("carIdx", 0), gs.length - 1);
+      if (carAdding) { gs.push(saved); at = gs.length - 1; } else gs[at] = saved;
+      A.store.set("garage", gs);
+      car = saved;
       A.store.set("car", car);
+      A.store.set("carIdx", at);
       carDraft = null;
+      carAdding = false;
       $("car-label").textContent = A.carLabel(car);
       renderList();
       renderPins();
@@ -1373,34 +1527,215 @@
     updateCar();
   });
 
-  /* ---------- Account: sign in with Telegram (demo) ----------
-     A real version opens the Volt bot (APP.config.telegramBot); the bot shares the phone number and the
-     wallet, cards and car sync to every phone. Here "signing in" only keeps the name on this phone. */
+  /* ---------- Booking a charger (#book/<station>, then #booking) ----------
+     Busy station: book the next connector that frees up for BOOK_FEE so'm, paid from the wallet. When it
+     frees up it is held for you for HOLD_MIN minutes. Cancel before it frees and the money comes back;
+     once it is held for you, it doesn't. Free station: the connector is held for HOLD_MIN minutes, free.
+     One booking at a time, saved on this phone as "booking". In this demo the station's own status doesn't
+     change, so "Skip the wait (demo)" jumps to the moment the connector frees up. */
+  var BOOK_FEE = 10000, HOLD_MIN = 15;
+  function bookingPhase(b, now) {
+    now = now || Date.now();
+    return now < b.freeAt ? "wait" : now < b.freeAt + HOLD_MIN * 60000 ? "held" : "over";
+  }
+  function booking() {
+    var b = A.store.get("booking", null);
+    if (b && bookingPhase(b) === "over") { A.store.set("booking", null); A.toast("Your booking ran out"); return null; }
+    return b;
+  }
+  function mmss(ms) { var t = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); }
+  function openBook(id) {
+    var st = findStation(id);
+    if (!st) { go("#map"); return; }
+    if (booking()) { go("#booking"); A.toast("You already have a booking"); return; }
+    var s = A.status(st, car);
+    if (s.kind === "none" || s.cta === "offline") { A.toast("This station can't charge your car right now"); go("#station/" + id); return; }
+    var busy = s.cta !== "charge";
+    var conn = busy ? s.fit.filter(function (c) { return c.state === "busy"; }).sort(function (a, b) { return (a.eta || 30) - (b.eta || 30); })[0] || s.fit[0] : s.best;
+    var eta = busy ? (conn.eta || s.eta || 20) : 0, fee = busy ? BOOK_FEE : 0, bal = A.balance();
+    openPay(sheetTop(busy ? "Book the next free charger" : "Hold a charger", "#station/" + id) +
+      '<div class="bk-place"><strong>' + A.esc(st.name) + '</strong><span class="t-sub">' + C[conn.type].name + " · " + conn.kw + " kW · Bay " + (conn.bay || 1) + "</span></div>" +
+      '<p class="t-sub acc-text">' + (busy
+        ? "Every connector that fits your car is busy. Book the next one to free up: about " + eta + " min, then it is held for you for " + HOLD_MIN + " minutes."
+        : "It is held for you for " + HOLD_MIN + " minutes, free of charge.") + "</p>" +
+      '<div class="kv-list">' + kv("Booking", fee ? A.fmt(fee) + " so'm" : "No charge") + (fee ? kv("Wallet", A.fmt(bal) + " so'm") : "") + kv("Held for", HOLD_MIN + " min") + "</div>" +
+      (fee && bal < fee
+        ? '<a class="btn btn-dark lg block" href="#topup">Top up to book</a>'
+        : '<button type="button" class="btn btn-dark lg block" id="bk-confirm" data-station="' + st.id + '" data-conn="' + conn.type + '" data-kw="' + conn.kw + '" data-bay="' + (conn.bay || 1) + '" data-eta="' + eta + '">' +
+          (fee ? "Book for " + A.fmt(fee) + " so'm" : "Hold for " + HOLD_MIN + " minutes") + "</button>") +
+      (fee ? '<p class="t-sub small tp-note">Cancel before it frees up and the ' + A.fmt(fee) + " so'm come back.</p>" : ""), "#station/" + id);
+  }
+  function bookingHTML(b) {
+    var st = findStation(b.stationId), ph = bookingPhase(b), now = Date.now();
+    var wait = ph === "wait";
+    return sheetTop("Your booking", "#map") +
+      '<div class="bk-place"><strong>' + A.esc(st ? st.name : "") + '</strong><span class="t-sub">' + C[b.connType].name + " · " + b.kw + " kW · Bay " + b.bay + "</span></div>" +
+      '<div class="bk-clock ' + ph + '"><span class="t-sub">' + (wait ? "Frees up in about" : "Held for you, time left") + '</span><strong id="bk-time">' + mmss(wait ? b.freeAt - now : b.freeAt + HOLD_MIN * 60000 - now) + "</strong>" +
+        '<span class="t-sub">' + (wait ? "Then it is held for you for " + HOLD_MIN + " minutes. We'll message you on Telegram." : "Drive there and start charging.") + "</span></div>" +
+      '<div class="panel-actions">' +
+        (wait ? '<button type="button" class="btn btn-dark lg block" disabled>Waiting for it to free up</button>'
+              : '<a class="btn btn-dark lg block" href="#charging/' + b.stationId + '">' + A.icon.bolt("currentColor", 16) + "Start charging</a>") +
+        '<div class="row"><a class="btn btn-soft" href="' + (st ? routeUrl(st) : "#map") + '" target="_blank" rel="noopener">' + ICON.nav + "Navigate</a>" +
+          '<button type="button" class="btn btn-soft bk-cancel" id="bk-cancel">Cancel booking</button></div>' +
+        (wait ? '<button type="button" class="btn-link bk-skip" id="bk-skip">Skip the wait (demo)</button>' : "") +
+      "</div>" +
+      (b.fee ? '<p class="t-sub small tp-note">' + (wait ? "Cancel before it frees up and the " + A.fmt(b.fee) + " so'm come back." : "The booking fee isn't returned once the connector is held for you.") + "</p>" : "");
+  }
+  var bookShown = "";                                   // phase drawn in the open sheet
+  function openBooking() {
+    var b = booking();
+    if (!b) { go("#map"); return; }
+    bookShown = bookingPhase(b);
+    openPay(bookingHTML(b), "#map");
+  }
+  $("pay-panel").addEventListener("click", function (e) {
+    var ok = e.target.closest("#bk-confirm");
+    if (ok) {
+      if (booking()) return;
+      var fee = Number(ok.dataset.eta) > 0 ? BOOK_FEE : 0, now = Date.now();
+      if (fee && A.balance() < fee) { go("#topup"); return; }
+      var b = { stationId: ok.dataset.station, connType: ok.dataset.conn, kw: Number(ok.dataset.kw), bay: Number(ok.dataset.bay),
+        fee: fee, at: now, freeAt: now + Number(ok.dataset.eta) * 60000, told: false };
+      if (fee) { A.addBalance(-fee); A.addActivity({ type: "booking", amount: fee, stationId: b.stationId }); }
+      A.store.set("booking", b);
+      buzz(20);
+      A.toast(fee ? "Booked · " + A.fmt(fee) + " so'm" : "Held for you for " + HOLD_MIN + " minutes");
+      go("#booking");
+      return;
+    }
+    if (e.target.closest("#bk-cancel")) {
+      var c = booking();
+      if (!c) { go("#map"); return; }
+      if (c.fee && bookingPhase(c) === "wait") {
+        A.addBalance(c.fee);
+        A.addActivity({ type: "booking-refund", amount: c.fee, stationId: c.stationId });
+        A.toast("Booking cancelled · " + A.fmt(c.fee) + " so'm returned");
+      } else A.toast("Booking cancelled");
+      A.store.set("booking", null);
+      go("#map");
+      return;
+    }
+    if (e.target.closest("#bk-skip")) {
+      var k = booking();
+      if (k) { k.freeAt = Date.now(); A.store.set("booking", k); }
+    }
+  });
+  // Every second: the countdowns, the banner on the map, "your connector is free" and the end of the hold.
+  setInterval(function () {
+    var w = A.store.get("watch", {}), fired = false;
+    Object.keys(w).forEach(function (id) {
+      if (Date.now() - w[id] < 25000) return;
+      var ws = findStation(id);
+      delete w[id];
+      fired = true;
+      if (ws) A.toast(ws.name + ": a connector is free. Telegram message sent (example)");
+    });
+    if (fired) A.store.set("watch", w);
+    var b = A.store.get("booking", null), banner = $("bk-banner");
+    if (b && bookingPhase(b) === "over") { booking(); b = null; }
+    if (b && !b.told && bookingPhase(b) === "held" && b.fee) {
+      b.told = true;
+      A.store.set("booking", b);
+      A.toast("Your connector is free. Telegram message sent (example)");
+    }
+    banner.classList.toggle("hidden", !b);
+    if (b) {
+      var st = findStation(b.stationId), ph = bookingPhase(b), now = Date.now();
+      banner.innerHTML = '<span class="bk-dot ' + ph + '"></span><span class="grow"><b>' + A.esc(st ? st.name : "") + '</b><span class="t-sub">' +
+        (ph === "wait" ? "Booked · frees up in " + mmss(b.freeAt - now) : "Held for you · " + mmss(b.freeAt + HOLD_MIN * 60000 - now)) + "</span></span>" + ICON.chev;
+    }
+    var open = !$("pay-overlay").classList.contains("hidden") && location.hash === "#booking";
+    if (open) {
+      if (!b) { go("#map"); return; }
+      if (bookingPhase(b) !== bookShown) openBooking();
+      else { var t = $("bk-time"); if (t) t.textContent = mmss(bookShown === "wait" ? b.freeAt - Date.now() : b.freeAt + HOLD_MIN * 60000 - Date.now()); }
+    }
+  }, 1000);
+
+  /* ---------- Account: sign in with Telegram ----------
+     Real sign-in works when Volt opens as a Telegram Mini App (from the Volt bot, APP.config.telegramBot).
+     Telegram then puts the user in the address: #tgWebAppData=… (name, username, photo, id, plus a
+     signature). We sign in with it straight away. The Volt server checks the signature with the bot's token
+     (TELEGRAM_BOT_TOKEN, see telegram-auth.js); the static copy on GitHub Pages has no server, so there the
+     sign-in is shown as not checked. Outside Telegram, "Open in Telegram" takes you to the bot, and the old
+     demo sign-in (just a name, kept on this phone) still works. Syncing the wallet between phones needs the
+     server online; for now everything stays on the phone. */
   var TG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m21 4-18 7 6 2 2 6 3-4 5 4 2-15z"/></svg>';
   function account() { return A.store.get("account", null); }
   function initials(name) {
     return String(name).trim().split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0); }).join("").toUpperCase();
   }
+  function avatarHTML(acc, cls) {
+    return acc.photo
+      ? '<span class="avatar ' + cls + ' photo"><img src="' + A.esc(acc.photo) + '" alt="" referrerpolicy="no-referrer"></span>'
+      : '<span class="avatar ' + cls + '" translate="no">' + A.esc(initials(acc.name)) + "</span>";
+  }
+  // Opened inside Telegram? Read the user from #tgWebAppData=…, then put the address back to a normal screen.
+  var tgLaunch = (function () {
+    var h = location.hash.slice(1);
+    if (h.indexOf("tgWebAppData=") === -1) return null;
+    var p = new URLSearchParams(h), init = p.get("tgWebAppData") || "", user = null;
+    try { user = JSON.parse(new URLSearchParams(init).get("user") || "null"); } catch (e) { user = null; }
+    history.replaceState(null, "", location.pathname + location.search + "#map");
+    return user && user.id ? { init: init, user: user } : null;
+  })();
+  function linkTelegram(t) {
+    var u = t.user;
+    var name = [u.first_name, u.last_name].filter(Boolean).join(" ").trim() || u.username || "Telegram";
+    var was = account();
+    A.store.set("account", { name: name, username: u.username || "", photo: /^https:\/\//.test(u.photo_url || "") ? u.photo_url : "",
+      tgId: u.id, via: "telegram", verified: null, at: Date.now() });
+    if (!was || was.tgId !== u.id) A.toast("Signed in · " + name);
+    // The server checks Telegram's signature (only it knows the bot token).
+    if (A.online) {
+      A.api("/api/telegram/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ initData: t.init }) })
+        .then(function (b) {
+          var acc = account();
+          if (!acc || acc.tgId !== u.id) return;
+          acc.verified = b.ok === true ? true : b.reason === "no-token" ? null : false;
+          A.store.set("account", acc);
+          if (currentView === "profile") renderProfile();
+        }).catch(function () { /* offline: stays "not checked" */ });
+    }
+    // Telegram's own script: full height and its colours. The page works without it.
+    var sdk = document.createElement("script");
+    sdk.src = "https://telegram.org/js/telegram-web-app.js";
+    sdk.onload = function () { try { Telegram.WebApp.ready(); Telegram.WebApp.expand(); } catch (e) { /* old client */ } };
+    document.head.appendChild(sdk);
+  }
+  function botLink() { var bot = A.config.telegramBot; return bot ? "https://t.me/" + encodeURIComponent(bot) + "?startapp" : ""; }
   function openAccount() {
     var acc = account(), panel = $("account-panel");
     if (acc) {
+      var tg = acc.via === "telegram";
+      var status = !tg ? "Signed in with Telegram (demo)"
+        : acc.verified === true ? "Linked to Telegram · checked by the server"
+        : acc.verified === false ? "Telegram sign-in couldn't be checked" : "Linked to Telegram";
       panel.innerHTML = '<div class="grab"></div><div class="sheet-top"><h2 class="panel-title" id="acc-title">Account</h2>' +
         '<a class="icon-btn" href="#profile" aria-label="Close">' + ICON.close + "</a></div>" +
-        '<div class="acc-me"><span class="avatar big" translate="no">' + A.esc(initials(acc.name)) + "</span>" +
-        '<strong translate="no">' + A.esc(acc.name) + '</strong><span class="t-sub">Signed in with Telegram (demo)</span></div>' +
-        '<p class="t-sub acc-text">On a real account your wallet, cards and car stay the same on every phone.</p>' +
+        '<div class="acc-me">' + avatarHTML(acc, "big") +
+        '<strong translate="no">' + A.esc(acc.name) + "</strong>" +
+        (acc.username ? '<span class="t-sub" translate="no">@' + A.esc(acc.username) + "</span>" : "") +
+        '<span class="acc-status' + (tg && acc.verified !== false ? " ok" : "") + '">' + (tg ? TG : "") + "<span>" + status + "</span></span></div>" +
+        '<p class="t-sub acc-text">' + (tg ? "Your account is your Telegram: no password, and the Volt bot can message you about charging."
+          : "On a real account your wallet, cards and car stay the same on every phone.") + "</p>" +
         '<div class="panel-actions"><button type="button" class="btn btn-soft block" id="acc-out">Sign out</button>' +
         '<a class="btn btn-dark lg block" href="#profile">Done</a></div>';
     } else {
+      var link = botLink();
       panel.innerHTML = '<form id="acc-form" class="ac-form" novalidate><div class="grab"></div><div class="sheet-top"><h2 class="panel-title" id="acc-title">Sign in</h2>' +
         '<a class="icon-btn" href="#profile" aria-label="Close">' + ICON.close + "</a></div>" +
-        '<p class="t-sub acc-text">Sign in with Telegram to keep your wallet, cards and car on every phone. No new password.</p>' +
+        '<p class="t-sub acc-text">Volt opens inside Telegram and signs you in with your Telegram account. No new password.</p>' +
         '<ol class="acc-steps"><li><b>1</b><span>Open our bot in Telegram</span></li>' +
-          "<li><b>2</b><span>Tap Start and share your phone number</span></li>" +
-          '<li><b class="ok">3</b><span>Your wallet and car sync on their own</span></li></ol>' +
+          "<li><b>2</b><span>Tap Open: Volt starts inside Telegram</span></li>" +
+          '<li><b class="ok">3</b><span>You are signed in with your Telegram name and photo</span></li></ol>' +
+        (link
+          ? '<a class="btn btn-dark lg block tg-btn" href="' + A.esc(link) + '" target="_blank" rel="noopener">' + TG + "Open in Telegram</a>"
+          : '<p class="acc-soon">' + TG + "<span>Telegram sign-in starts working once the Volt bot is connected.</span></p>") +
+        '<div class="or-rule"><span>or</span></div>' +
         '<label class="field"><span>Your name</span><input id="acc-name" type="text" autocomplete="name" maxlength="30" placeholder="Your name"></label>' +
-        '<button class="btn btn-dark lg block tg-btn" type="submit">' + TG + "Sign in with Telegram (demo)</button>" +
-        '<p class="t-sub small tp-note">Demo: nothing is sent to Telegram. The name stays on this phone.</p></form>';
+        '<button class="btn btn-soft lg block" type="submit">Continue without Telegram (demo)</button>' +
+        '<p class="t-sub small tp-note">Demo: the name stays on this phone.</p></form>';
     }
     panel.scrollTop = 0;
     $("account-overlay").classList.remove("hidden");
@@ -1430,9 +1765,12 @@
     // Top right: "Sign in", or your initials and first name once signed in (demo).
     $("p-name").textContent = acc ? acc.name.split(" ")[0] : "Log in";
     $("p-name").setAttribute("translate", acc ? "no" : "yes");
-    $("p-avatar").classList.toggle("on", !!acc);
-    if (acc) $("p-avatar").textContent = initials(acc.name);
+    $("p-avatar").classList.toggle("on", !!acc && !acc.photo);
+    $("p-avatar").classList.toggle("photo", !!acc && !!acc.photo);
+    if (acc && acc.photo) $("p-avatar").innerHTML = '<img src="' + A.esc(acc.photo) + '" alt="" referrerpolicy="no-referrer">';
+    else if (acc) $("p-avatar").textContent = initials(acc.name);
     else $("p-avatar").innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>';
+    $("p-avatar").setAttribute("translate", "no");            // initials are not words to translate
     // The car card: name, connectors as pills, how many stations on the map fit it.
     var carName = car.brand === "Other" ? car.model : car.brand + " " + car.model;
     $("p-car").textContent = carName;
@@ -1440,6 +1778,8 @@
     pic.classList.toggle("photo", !!photo);
     pic.parentNode.parentNode.classList.toggle("has-photo", !!photo);
     pic.innerHTML = photo ? '<img src="' + A.esc(photo.src) + '" alt="" loading="lazy">' : CAR_ICON.replace(/22/g, "34");
+    var im = pic.querySelector("img");
+    if (im && !im.complete) { pic.classList.add("loading"); im.onload = im.onerror = function () { pic.classList.remove("loading"); }; }
     $("p-credit").classList.toggle("hidden", !photo);
     if (photo) $("p-credit").innerHTML = '<span>Photo</span>: <a href="' + A.esc(photo.page) + '" target="_blank" rel="noopener" translate="no">' +
       A.esc(photo.by) + "</a>, " + A.esc(photo.lic) + ' · <span>background removed</span> · <span translate="no">Wikimedia Commons</span>';
@@ -1481,6 +1821,141 @@
     }
   });
 
+  /* ---------- Help, notifications and "for station owners" (Profile) ----------
+     These open inside the app (#help, #notifications, #owners), so the only way to the full website
+     is Profile → Full website. Notification choices are saved as "alerts", the same as on the full website. */
+  var FAQ = [
+    ["How do I start charging?", "Plug the cable into your car, then scan the QR code on the charger or press Start charging on the station page. Charging starts in a few seconds and you can follow it live."],
+    ["Which connectors are supported?", "GB/T, CCS2, Type 2 and CHAdeMO. Save your car once and the map only shows chargers that fit it."],
+    ["How does status checking work?", "Drivers confirm in one tap whether a charger is free, busy or broken. Each station shows when it was last checked and by how many drivers."],
+    ["How do I pay?", "Top up the wallet with a saved card, Payme, Click or Apple Pay. Each charge is paid from the wallet when it ends."],
+    ["How does booking work?", "If every connector that fits your car is busy, book the next one for 10 000 so'm. Once it frees up it is held for you for 15 minutes. Cancel before that and the money comes back."],
+    ["Where are my receipts?", "In Wallet, under History. Every top-up, charge and booking has a receipt."],
+    ["What if a charger is broken?", "Open the station, go to Reviews and tap Broken. Other drivers see it straight away."]
+  ];
+  var ALERTS = [
+    ["n80", "Battery reaches 80%", "So you can free the bay for the next driver"],
+    ["resv", "Reservation ending", "5 minutes before your hold runs out"],
+    ["fav", "Favorite station is free", "When a saved station has a free connector"],
+    ["low", "Low wallet balance", "Before your next session would fail"],
+    ["news", "News and offers", "New stations and bonus promotions"]
+  ];
+  function alertsSaved() { return A.store.get("alerts", { n80: true, resv: true, fav: true, low: true, news: false }); }
+  function openHelp() {
+    var bot = A.config.telegramBot;
+    openPay(sheetTop("Help & support", "#profile") +
+      '<div class="faq-list">' + FAQ.map(function (f) {
+        return '<details class="faq"><summary><span>' + f[0] + "</span>" + ICON.chev + "</summary><p>" + f[1] + "</p></details>";
+      }).join("") + "</div>" +
+      '<div class="help-contact"><strong>Still need help?</strong><span class="t-sub">Chat with our team on Telegram in Uzbek, Russian or English.</span>' +
+        (bot ? '<a class="btn btn-dark block tg-btn" href="https://t.me/' + encodeURIComponent(bot) + '" target="_blank" rel="noopener">' + TG + "Chat on Telegram</a>"
+             : '<button type="button" class="btn btn-dark block tg-btn" id="help-tg">' + TG + "Chat on Telegram</button>") + "</div>", "#profile");
+  }
+  function openNotifications() {
+    var on = alertsSaved();
+    openPay(sheetTop("Notifications", "#profile") +
+      '<p class="t-sub acc-text">Sent to you on Telegram.</p>' +
+      '<div class="pay-list">' + ALERTS.map(function (a) {
+        return '<label class="item nrow"><span class="grow"><span class="t-title normal">' + a[1] + '</span><span class="t-sub">' + a[2] + "</span></span>" +
+          '<input class="switch" type="checkbox" role="switch" data-alert="' + a[0] + '"' + (on[a[0]] ? " checked" : "") + "></label>";
+      }).join("") + "</div>", "#profile");
+  }
+  function openOwners() {
+    var benefits = [
+      ["Drivers find you", "Your station appears to every driver whose car fits your connectors."],
+      ["Payments built in", "Drivers pay with Payme, Click, Apple Pay or any Uzcard, Humo, Visa or Mastercard card."],
+      ["Reports and alerts", "See sessions and earnings, and hear first when a driver reports a problem."]
+    ];
+    openPay('<form id="own-form" class="ac-form" novalidate>' + sheetTop("For station owners", "#profile") +
+      '<h3 class="own-title">Put your chargers on the map.</h3>' +
+      '<p class="t-sub acc-text">Reach EV drivers across Tashkent. We handle discovery, live status, reservations and payments.</p>' +
+      '<ol class="own-list">' + benefits.map(function (b) {
+        return '<li><span class="pic">' + A.icon.check(13).replace('stroke="#fff"', 'stroke="currentColor"') + '</span><span class="grow"><span class="t-title">' + b[0] + '</span><span class="t-sub">' + b[1] + "</span></span></li>";
+      }).join("") + "</ol>" +
+      '<h3 class="sec">Tell us about your site</h3>' +
+      '<label class="field"><span>Company</span><input name="company" type="text" autocomplete="organization" maxlength="60" placeholder="Company name"></label>' +
+      '<label class="field"><span>Your name</span><input name="name" type="text" autocomplete="name" maxlength="40" placeholder="Full name"></label>' +
+      '<label class="field"><span>Phone</span><input name="phone" type="tel" autocomplete="tel" maxlength="20" placeholder="+998"></label>' +
+      '<label class="field"><span>District</span><input name="district" type="text" maxlength="40"></label>' +
+      '<label class="field"><span>Anything else?</span><input name="note" type="text" maxlength="200"></label>' +
+      '<button class="btn btn-dark lg block" type="submit">Send request</button>' +
+      '<p class="t-sub small tp-note">Demo: the request stays on this phone.</p></form>', "#profile");
+  }
+  $("pay-panel").addEventListener("click", function (e) {
+    if (e.target.closest("#help-tg")) A.toast("Support chat opens once the Volt bot is connected.");
+  });
+  $("pay-panel").addEventListener("change", function (e) {
+    var key = e.target.dataset && e.target.dataset.alert;
+    if (!key) return;
+    var on = alertsSaved();
+    on[key] = e.target.checked;
+    A.store.set("alerts", on);
+  });
+  $("pay-panel").addEventListener("submit", function (e) {
+    if (e.target.id !== "own-form") return;
+    e.preventDefault();
+    var f = e.target, v = function (n) { return f.elements[n].value.trim(); };
+    if (!v("company") || !v("name") || v("phone").replace(/\D/g, "").length < 9) {
+      A.toast("Fill in the company, your name and the phone number");
+      return;
+    }
+    var list = A.store.get("partnerRequests", []);
+    list.unshift({ company: v("company"), name: v("name"), phone: v("phone"), district: v("district"), note: v("note"), at: Date.now() });
+    A.store.set("partnerRequests", list.slice(0, 10));
+    openPay('<div class="grab"></div><div class="pay-done"><span class="done-tick">' + A.icon.check(30) + '</span><h2 class="panel-title" id="pay-title">Request sent</h2>' +
+      '<p class="t-sub">Thanks! Our partnerships team will get in touch.</p></div><a class="btn btn-dark lg block" href="#profile">Done</a>', "#profile");
+  });
+
+  /* ---------- Filters (#filters): power, open 24/7, what's nearby ----------
+     The two chips on the map stay as quick switches; "Fast DC 100 kW+" and "100 kW+" here are the same thing. */
+  function filterCount() {
+    return (Math.max(filters.fast ? 100 : 0, filters.minKw) ? 1 : 0) + (filters.h24 ? 1 : 0) + filters.amen.length;
+  }
+  function syncFilterChips() {
+    var n = filterCount();
+    $("f-count").textContent = n;
+    $("f-count").classList.toggle("hidden", !n);
+    $("f-fast").setAttribute("aria-pressed", String(filters.fast));
+    $("f-avail").setAttribute("aria-pressed", String(filters.avail));
+  }
+  function openFilters() {
+    var kw = Math.max(filters.fast ? 100 : 0, filters.minKw);
+    openPay(sheetTop("Filters", "#map") +
+      '<h3 class="sec">Power</h3><div class="seg lg" role="radiogroup" aria-label="Power">' + [[0, "Any"], [50, "50 kW+"], [100, "100 kW+"]].map(function (o) {
+        return '<button type="button" role="radio" aria-checked="' + (kw === o[0]) + '" data-f-kw="' + o[0] + '">' + o[1] + "</button>";
+      }).join("") + "</div>" +
+      '<label class="item nrow f-row"><span class="grow"><span class="t-title normal">Open 24/7</span></span><input class="switch" type="checkbox" role="switch" data-f-h24' + (filters.h24 ? " checked" : "") + "></label>" +
+      '<h3 class="sec">At the station</h3><div class="chip-wrap">' + [["cafe", "Café"], ["restroom", "Restroom"], ["parking", "Parking"]].map(function (o) {
+        return '<button type="button" class="chip" aria-pressed="' + (filters.amen.indexOf(o[0]) !== -1) + '" data-f-amen="' + o[0] + '">' + o[1] + "</button>";
+      }).join("") + "</div>" +
+      '<div class="panel-actions"><a class="btn btn-dark lg block" href="#map" id="f-apply"></a>' +
+      '<button type="button" class="btn-link bk-skip" id="f-reset">Reset filters</button></div>', "#map");
+    filterResult();
+  }
+  function filterResult() { var a = $("f-apply"); if (a) a.textContent = "Show " + visible().length + " stations"; renderList(); syncFilterChips(); }
+  $("pay-panel").addEventListener("click", function (e) {
+    var k = e.target.closest("[data-f-kw]"), am = e.target.closest("[data-f-amen]");
+    if (k) {
+      filters.minKw = Number(k.dataset.fKw);
+      filters.fast = filters.minKw === 100;
+      document.querySelectorAll("#pay-panel [data-f-kw]").forEach(function (x) { x.setAttribute("aria-checked", String(x === k)); });
+      filterResult();
+    } else if (am) {
+      var i = filters.amen.indexOf(am.dataset.fAmen);
+      if (i === -1) filters.amen.push(am.dataset.fAmen); else filters.amen.splice(i, 1);
+      am.setAttribute("aria-pressed", String(i === -1));
+      filterResult();
+    } else if (e.target.closest("#f-reset")) {
+      filters.minKw = 0; filters.fast = false; filters.h24 = false; filters.amen = []; filters.avail = false;
+      openFilters();
+    }
+  });
+  $("pay-panel").addEventListener("change", function (e) {
+    if (!e.target.hasAttribute("data-f-h24")) return;
+    filters.h24 = e.target.checked;
+    filterResult();
+  });
+
   /* ---------- Router ---------- */
   function route() {
     var parts = (location.hash.replace(/^#\/?/, "") || "map").split("/");
@@ -1514,15 +1989,27 @@
       showView("cards");
       renderCards();
       if (arg === "add") openAddCard("#cards");
+    } else if (name === "book" && arg) {               // book a charger at a station
+      showView("map");
+      openBook(arg);
+    } else if (name === "booking") {                     // the booking you have
+      showView("map");
+      openBooking();
+    } else if (name === "filters") {
+      showView("map");
+      openFilters();
     } else if (name === "car") {                         // opened from the map chip, a station or Profile
       var from = currentView === "profile" ? "profile" : "map";
       showView(from);
       if (from === "profile") renderProfile();
       openCar("#" + from);
-    } else if (name === "profile" || name === "account" || name === "theme" || name === "language") {
+    } else if (name === "profile" || name === "account" || name === "theme" || name === "language" || name === "help" || name === "notifications" || name === "owners") {
       showView("profile");
       renderProfile();
       if (name === "account") openAccount();
+      if (name === "help") openHelp();
+      if (name === "notifications") openNotifications();
+      if (name === "owners") openOwners();
       if (name === "theme" || name === "language") openPicker(name);
     } else {
       showView("map");
@@ -1535,7 +2022,9 @@
   $("list").addEventListener("click", function (e) {
     if (!e.target.closest("[data-clear]")) return;
     filters.avail = filters.fast = false;
+    filters.minKw = 0; filters.h24 = false; filters.amen = [];
     filters.q = "";
+    syncFilterChips();
     $("q").value = "";
     $("f-avail").setAttribute("aria-pressed", "false");
     $("f-fast").setAttribute("aria-pressed", "false");
@@ -1544,8 +2033,10 @@
   ["avail", "fast"].forEach(function (key) {
     $("f-" + key).addEventListener("click", function () {
       filters[key] = !filters[key];
+      if (key === "fast") filters.minKw = 0;          // the chip and the sheet's 100 kW+ are one setting
       this.setAttribute("aria-pressed", String(filters[key]));
       renderList();
+      syncFilterChips();
     });
   });
   $("q").addEventListener("input", function () {
@@ -1568,10 +2059,23 @@
     }, useDefault, { timeout: 8000, maximumAge: 60000 });
   });
 
+  /* ---------- Without internet ----------
+     sw.js keeps a copy of the app, the stations and the map tiles you have seen, so the app still opens and
+     shows the saved stations when there is no connection (in the mountains, say). The pill says so. */
+  function onlineState() { $("offline-pill").classList.toggle("hidden", navigator.onLine !== false); }
+  window.addEventListener("offline", onlineState);
+  window.addEventListener("online", function () { onlineState(); A.toast("Back online"); });
+  onlineState();
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () { /* private mode etc. */ }); });
+  }
+
   /* ---------- Start ---------- */
+  if (tgLaunch) linkTelegram(tgLaunch);                 // opened as a Telegram Mini App: signed in with Telegram
   $("car-label").textContent = A.carLabel(car);
   applyTheme();
   renderList();                                          // before the map, so it fits the stations above the cards
+  syncFilterChips();
   initMap();
   route();
 

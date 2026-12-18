@@ -103,8 +103,36 @@ Profile: a black card with your car, then grouped rows. Each model in the car pi
 Wikimedia Commons with the background removed (`mobile/cars/*.webp`, cut out with the ISNet model that rembg uses).
 Their free licences ask for the author's name and a note that the photo was changed, so both show under the card.
 
-Every bottom panel closes with a swipe down. Profile → Guest opens a sign-in sheet (Telegram, demo: it keeps only the
-name on the phone), and Profile → Cashier page (demo) opens `mobile/cashier.html` (its Back link returns to Profile).
+Booking (station → Book): when every connector that fits your car is busy, you can book the next one to free up for
+10 000 so'm from the wallet. When it frees up it is held for you for 15 minutes; cancel before that and the money comes
+back, after that it doesn't. At a free station the connector is held for 15 minutes free of charge. A banner over the
+station cards counts down; "Skip the wait (demo)" jumps to the moment it frees up.
+
+Telegram sign-in: opened as a Telegram Mini App, the phone app signs you in with your Telegram name, username and photo
+(Telegram passes them in `#tgWebAppData=…`). To switch it on:
+1. Create a bot with @BotFather and give it a Main Mini App with the address `https://zenveyz.github.io/Volt/mobile/`.
+2. Put the bot's username (without @) in `telegramBot` in `js/app.js`: Profile → Log in then shows "Open in Telegram".
+3. To check the sign-in for real, run the server with the bot's token: `$env:TELEGRAM_BOT_TOKEN="…"; node server.js`.
+   `POST /api/telegram/verify` checks Telegram's signature (`telegram-auth.js`). Keep the token on the server only.
+The copy on GitHub Pages has no server, so there the sign-in works but isn't checked. Without Telegram, the demo
+sign-in (just a name, kept on the phone) still works.
+
+More in the phone app:
+- Filters on the map (#filters): power (any, 50 kW+, 100 kW+), open 24/7, café / restroom / parking at the station.
+- A busy station has "Notify me when it's free" (free; the demo fires after 25 seconds) next to the paid booking.
+- Several cars: the car sheet keeps them all ("garage") and switches between them; the map follows the car in use.
+- Charging: "Simulate a fault (demo)" shows what happens when a charger stops by itself (pay only for what you got,
+  report it). If the wallet goes below zero, the receipt says so and a new charge waits for a top-up.
+- After a charge the receipt asks for 1–5 stars (saved per station, shown on the station's Reviews tab).
+- Without internet the app still opens (`mobile/sw.js` keeps the app files, the stations and the map tiles you have
+  seen) and a pill says it is showing saved stations. Screens fade in; the map shows a grey placeholder while it loads;
+  phones that support it give a short buzz on key actions.
+
+Help (questions and a Telegram chat button), Notifications (the same five switches as the full website, saved as
+`alerts`) and For station owners (a short pitch and a request form, kept on the phone in this demo) open inside the
+app too: in the phone app only Profile → Full website leads to the desktop pages.
+Every bottom panel closes with a swipe down. Profile → Cashier page (demo) opens `mobile/cashier.html` (its Back link
+returns to Profile).
 The car (map chip, Profile → Change or add a car) is picked in a sheet too: brand, model and connectors.
 The phone app picks its font by language (`mobile/mobile.css`): Manrope for Russian, Plus Jakarta Sans for Uzbek
 (it has no ʻ, so that one mark comes from Inter), and Apple's San Francisco for English, which only iPhones and Macs
