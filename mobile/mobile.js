@@ -91,6 +91,7 @@
     });
     currentView = tab;
     moveBubble(tab);
+    if (typeof updateLiveBar === "function") updateLiveBar();
     if (name === "map" && map) setTimeout(function () { map.resize(); }, 60);
   }
 
@@ -476,11 +477,52 @@
       });
     });
   }
+  // Free: power and a dot in the app's colour. Busy: grey, with the minutes until it frees up.
+  // Not working: a red cross. Doesn't fit the car: a small grey dot.
   function pinHTML(st, on) {
     var s = A.status(st, car);
-    if (s.kind === "none") return '<span class="mpin-dot" title="' + A.esc(st.name) + '"></span>';   // doesn't fit: small grey dot
-    return '<span class="mpin-pill">' + (on ? A.icon.bolt("currentColor", 12) : '<span class="d"></span>') +
-      A.maxKw(st) + " kW</span><span class=\"mpin-tail\"></span>";
+    if (s.kind === "none") return '<span class="mpin-dot" title="' + A.esc(st.name) + '"></span>';
+    var mark = on ? A.icon.bolt("currentColor", 12) : s.kind === "off" ? PIN_X : '<span class="d' + (s.warn ? " warn" : "") + '"></span>';
+    var text = s.kind === "off" ? "Not working" : s.kind === "busy" ? s.eta + " min" : A.maxKw(st) + " kW";
+    return '<span class="mpin-pill">' + mark + text + '</span><span class="mpin-tail"></span>';
+  }
+  var PIN_X = '<svg class="x" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+  /* Zoomed out, stations that would overlap join into one round marker with their number
+     (dark when one of them has a free connector for your car, grey when none has). A tap zooms in. */
+  var clusterMarks = [];
+  function clusterPins() {
+    if (!map) return;
+    clusterMarks.forEach(function (m) { m.remove(); });
+    clusterMarks = [];
+    var far = map.getZoom() < 11.5, groups = [], keep = selected || focused;
+    S.forEach(function (st) {
+      var m = markers[st.id];
+      if (!m) return;
+      m.getElement().style.visibility = "";
+      if (!far || st.id === keep) return;
+      var p = map.project([st.lng, st.lat]);
+      var g = groups.filter(function (x) { return Math.abs(x.x - p.x) < 70 && Math.abs(x.y - p.y) < 44; })[0];
+      if (g) g.list.push(st); else groups.push({ x: p.x, y: p.y, list: [st] });
+    });
+    groups.forEach(function (g) {
+      if (g.list.length < 2) return;
+      var lng = 0, lat = 0, free = false;
+      g.list.forEach(function (st) {
+        lng += st.lng / g.list.length; lat += st.lat / g.list.length;
+        if (A.status(st, car).kind === "free") free = true;
+        markers[st.id].getElement().style.visibility = "hidden";
+      });
+      var el = document.createElement("button");
+      el.type = "button";
+      el.className = "mcluster" + (free ? " has-free" : "");
+      el.textContent = g.list.length;
+      el.setAttribute("aria-label", g.list.length + " stations");
+      el.addEventListener("click", function (e) {
+        e.stopPropagation();
+        map.easeTo({ center: [lng, lat], zoom: Math.max(map.getZoom() + 2, 12.5), duration: 600 });
+      });
+      clusterMarks.push(new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map));
+    });
   }
   function renderPins() {
     if (!map) return;
@@ -501,6 +543,7 @@
       node.innerHTML = pinHTML(st, on);
       node.style.zIndex = on ? 3 : kind === "none" ? 1 : 2;
     });
+    clusterPins();
   }
   function isDark() { return document.documentElement.getAttribute("data-theme") === "dark"; }
   // How much of the map the station cards (and the tab bar under them) cover.
@@ -528,7 +571,8 @@
       return;
     }
     map.touchZoomRotate.disableRotation();
-    map.on("style.load", function () { styleReady = true; paintMap(); labelLanguage(); });   // our colours and language before the first tiles show
+    map.on("style.load", function () { styleReady = true; paintMap(); labelLanguage(); });
+    map.on("zoomend", clusterPins);   // our colours and language before the first tiles show
     map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-left");
     map.once("load", function () { $("map-skel").classList.add("gone"); });
     setTimeout(function () { $("map-skel").classList.add("gone"); }, 9000);   // never stay forever
@@ -1620,8 +1664,23 @@
       if (k) { k.freeAt = Date.now(); A.store.set("booking", k); }
     }
   });
+  /* While a car is charging, a bar above the tab bar shows it on every other screen (like a music
+     player's mini bar): the station, the percentage, time to 80% and kWh, with a thin progress line. */
+  function updateLiveBar() {
+    var bar = $("live-bar"), active = A.activeSession();
+    var show = !!active && currentView !== "charging" && $("welcome").classList.contains("hidden");
+    bar.classList.toggle("hidden", !show);
+    $("app").classList.toggle("live", show);
+    if (!show) return;
+    var c = A.chargeState(active), st = findStation(active.stationId), m80 = A.minsTo(active, 80);
+    var sub = c.stopped ? "Stopped at " + c.pct + "%" : c.done ? "Charged to 100%" :
+      (m80 ? "80% in " + m80 + " min" : "100% in " + c.minsLeft + " min") + " · " + A.dec(c.kwh, 1) + " kWh";
+    bar.innerHTML = '<span class="lb-line" style="width:' + c.pct + '%"></span>' + A.icon.bolt("currentColor", 18) +
+      '<span class="grow"><b>' + A.esc(st ? st.short || st.name : "") + " · " + c.pct + '%</b><span class="t-sub">' + sub + "</span></span>" + ICON.chev;
+  }
   // Every second: the countdowns, the banner on the map, "your connector is free" and the end of the hold.
   setInterval(function () {
+    updateLiveBar();
     var w = A.store.get("watch", {}), fired = false;
     Object.keys(w).forEach(function (id) {
       if (Date.now() - w[id] < 25000) return;
@@ -1963,10 +2022,79 @@
   });
 
   /* ---------- Router ---------- */
+  /* ---------- Welcome (first start): #welcome, #welcome/car, #welcome/location ----------
+     Three short steps the first time the app opens: language, your car (photos of the popular models),
+     and location. Skipping is fine. "welcomed" in storage remembers it was seen; mobile/welcome/ opens it again. */
+  var WL_STEPS = ["", "car", "location"];
+  function carKey(c) { return c.brand + " " + c.model; }
+  function openWelcome(step) {
+    var i = Math.max(0, WL_STEPS.indexOf(step || "")), el = $("welcome"), html;
+    var dots = '<div class="wl-dots" aria-hidden="true">' + [0, 1, 2].map(function (j) { return "<i" + (j <= i ? ' class="on"' : "") + "></i>"; }).join("") + "</div>";
+    if (i === 0) {
+      html = '<span class="wl-logo">' + A.icon.bolt("#FFFFFF", 22) + '</span><h1 class="wl-title">Choose your language</h1>' +
+        '<div class="pay-list" role="radiogroup" translate="no">' + LANGS.map(function (o) {
+          var on = o[0] === A.lang();
+          return '<button type="button" class="item pay-opt' + (on ? " selected" : "") + '" role="radio" aria-checked="' + on + '" data-wl-lang="' + o[0] + '">' +
+            '<span class="grow"><span class="t-title">' + o[1] + '</span></span><span class="radio-dot"></span></button>';
+        }).join("") + "</div>" +
+        '<div class="wl-end"><a class="btn btn-dark lg block" href="#welcome/car">Next</a></div>';
+    } else if (i === 1) {
+      var mine = carKey(car);
+      html = '<h1 class="wl-title">Which car do you drive?</h1><p class="wl-text">We will only show chargers that fit it.</p>' +
+        '<div class="wl-cars" role="radiogroup" aria-label="Car">' + Object.keys(CAR_PHOTOS).map(function (k) {
+          return '<button type="button" class="wl-car" role="radio" aria-checked="' + (k === mine) + '" data-wl-car="' + A.esc(k) + '">' +
+            '<img src="' + A.esc(CAR_PHOTOS[k].src) + '" alt="" loading="lazy"><span translate="no">' + A.esc(k) + "</span></button>";
+        }).join("") +
+        '<a class="wl-car other" href="#car/welcome"><span class="garage-ic">' + CAR_ICON + "</span><span>Another car</span></a></div>" +
+        '<div class="wl-end"><a class="btn btn-dark lg block" href="#welcome/location">Next</a><a class="wl-skip" href="#welcome/location">Skip</a></div>';
+    } else {
+      html = '<div class="wl-map" aria-hidden="true"><i class="r1"></i><i class="r2"></i><i class="park"></i><span class="wl-me"></span>' +
+        '<span class="wl-pin" style="left:22%;top:30%">120 kW</span><span class="wl-pin" style="left:70%;top:66%">60 kW</span></div>' +
+        '<h1 class="wl-title">Chargers near you</h1><p class="wl-text">Allow location to see the closest stations and how far they are. It stays on your phone.</p>' +
+        '<div class="wl-end"><button type="button" class="btn btn-dark lg block" id="wl-locate">Allow location</button><button type="button" class="wl-skip" id="wl-done">Not now</button></div>';
+    }
+    el.innerHTML = '<div class="wl-in view-enter">' + dots + html + "</div>";
+    el.classList.remove("hidden");
+    updateLiveBar();
+  }
+  function finishWelcome(locate) {
+    A.store.set("welcomed", true);
+    go("#map");
+    if (locate) $("locate").click();
+  }
+  $("welcome").addEventListener("click", function (e) {
+    var el;
+    if ((el = e.target.closest("[data-wl-lang]"))) {
+      if (el.dataset.wlLang === A.lang()) return;
+      history.replaceState(null, "", "#welcome");
+      if (window.I18N) I18N.set(el.dataset.wlLang);       // reloads in that language, back on this step
+      else { A.store.set("lang", el.dataset.wlLang); location.reload(); }
+    } else if ((el = e.target.closest("[data-wl-car]"))) {
+      var key = el.dataset.wlCar, pick = null;
+      CAR_BRANDS.forEach(function (b) {
+        b.models.forEach(function (m) { if (b.name + " " + m === key) pick = { brand: b.name, model: m, conns: b.conns.slice() }; });
+      });
+      if (!pick) return;
+      var gs = garage().slice(), at = Math.min(A.store.get("carIdx", 0), gs.length - 1);
+      gs[at] = pick;
+      A.store.set("garage", gs);
+      car = pick;
+      A.store.set("car", car);
+      A.store.set("carIdx", at);
+      $("car-label").textContent = A.carLabel(car);
+      renderList();
+      renderPins();
+      $("welcome").querySelectorAll("[data-wl-car]").forEach(function (b) { b.setAttribute("aria-checked", String(b === el)); });
+      buzz(8);
+    } else if (e.target.closest("#wl-locate")) finishWelcome(true);
+    else if (e.target.closest("#wl-done")) finishWelcome(false);
+  });
+
   function route() {
     var parts = (location.hash.replace(/^#\/?/, "") || "map").split("/");
     var name = parts[0], arg = parts[1];
     closeSheets();
+    if (name !== "welcome") $("welcome").classList.add("hidden");
     if (name !== "charging") stopTimer();
 
     if (name === "station" && arg) {
@@ -2004,6 +2132,12 @@
     } else if (name === "filters") {
       showView("map");
       openFilters();
+    } else if (name === "welcome") {
+      showView("map");
+      openWelcome(arg);
+    } else if (name === "car" && arg === "welcome") {   // "Another car" on the welcome page
+      showView("map");
+      openCar("#welcome/location");
     } else if (name === "car") {                         // opened from the map chip, a station or Profile
       var from = currentView === "profile" ? "profile" : "map";
       showView(from);
@@ -2149,6 +2283,8 @@
   renderList();                                          // before the map, so it fits the stations above the cards
   syncFilterChips();
   initMap();
+  // The first time the app opens (not from a link to a station, a charge or a coupon): the welcome page.
+  if (!A.store.get("welcomed", false) && !tgLaunch && (!location.hash || location.hash === "#map")) history.replaceState(null, "", "#welcome");
   route();
 
   // Every 30 seconds, pull other drivers' reports from the server.
