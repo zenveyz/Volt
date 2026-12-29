@@ -12,7 +12,7 @@
     brand: "Kosmic",       // Product name. Change it here and every page updates.
     pricePerKwh: 900,      // Price in so'm per kWh. null shows "[price]" and "[cost]" instead.
     telegramBot: "",       // Your bot username without @, e.g. "my_ev_bot". Empty = example only.
-    requestsUrl: "",       // Address of cloudflare/requests-worker.js: sends station owners' requests to your Telegram. Empty = the forms send nothing and say so.
+    requestsUrl: "https://dawn-wood-fbfd.kosmic-sv.workers.dev/",       // Address of cloudflare/requests-worker.js: sends station owners' requests to your Telegram. Empty = the forms send nothing and say so.
     contact: "",           // Shown in the privacy policy, e.g. "@my_support" or an email. Empty = no contact section.
     defaultHere: { lat: 41.3111, lng: 69.2797, label: "Amir Temur Square" }, // used until the user shares location
     defaultCar: { brand: "BYD", model: "Song Plus", conns: ["gbt", "type2"] },
