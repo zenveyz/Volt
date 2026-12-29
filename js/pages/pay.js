@@ -1,5 +1,5 @@
 /* pay.html: the page another phone opens from the QR code on the top-up page.
-   With the Volt server: pay.html?r=<payment request id>. Paying marks the request as paid and the
+   With the Kosmic server: pay.html?r=<payment request id>. Paying marks the request as paid and the
    top-up page (which asks every 2 seconds) credits the wallet.
    Without the server (the static copy of the site): pay.html?amount=<so'm>. It still shows the flow,
    but nothing reaches the first phone. No real money moves either way: a real version would open the
@@ -41,7 +41,7 @@
       else if (b.status === "paid") gone(PAID[0], PAID[1]);
       else gone(EXPIRED[0], EXPIRED[1]);
     }).catch(function () {
-      gone("This link doesn't work", "It may be mistyped, or the Volt server was restarted. Ask for a new QR code.");
+      gone("This link doesn't work", "It may be mistyped, or the Kosmic server was restarted. Ask for a new QR code.");
     });
   } else if (!id && amount >= 1000 && amount <= 10000000) {
     ready(amount);

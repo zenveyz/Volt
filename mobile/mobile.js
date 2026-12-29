@@ -1,5 +1,5 @@
 /* ==========================================================
-   Volt — mobile website.
+   Kosmic — mobile website.
    One page, several screens, switched by the address:
      #map              map + nearby list
      #station/city     station details (bottom sheet)
@@ -1712,9 +1712,9 @@
   }, 1000);
 
   /* ---------- Account: sign in with Telegram ----------
-     Real sign-in works when Volt opens as a Telegram Mini App (from the Volt bot, APP.config.telegramBot).
+     Real sign-in works when Kosmic opens as a Telegram Mini App (from the Kosmic bot, APP.config.telegramBot).
      Telegram then puts the user in the address: #tgWebAppData=… (name, username, photo, id, plus a
-     signature). We sign in with it straight away. The Volt server checks the signature with the bot's token
+     signature). We sign in with it straight away. The Kosmic server checks the signature with the bot's token
      (TELEGRAM_BOT_TOKEN, see telegram-auth.js); the static copy on GitHub Pages has no server, so there the
      sign-in is shown as not checked. Outside Telegram, "Open in Telegram" takes you to the bot, and the old
      demo sign-in (just a name, kept on this phone) still works. Syncing the wallet between phones needs the
@@ -1776,7 +1776,7 @@
         '<strong translate="no">' + A.esc(acc.name) + "</strong>" +
         (acc.username ? '<span class="t-sub" translate="no">@' + A.esc(acc.username) + "</span>" : "") +
         '<span class="acc-status' + (tg && acc.verified !== false ? " ok" : "") + '">' + (tg ? TG : "") + "<span>" + status + "</span></span></div>" +
-        '<p class="t-sub acc-text">' + (tg ? "Your account is your Telegram: no password, and the Volt bot can message you about charging."
+        '<p class="t-sub acc-text">' + (tg ? "Your account is your Telegram: no password, and the Kosmic bot can message you about charging."
           : "On a real account your wallet, cards and car stay the same on every phone.") + "</p>" +
         '<div class="panel-actions"><button type="button" class="btn btn-soft block" id="acc-out">Sign out</button>' +
         '<a class="btn btn-dark lg block" href="#profile">Done</a></div>';
@@ -1784,13 +1784,13 @@
       var link = botLink();
       panel.innerHTML = '<form id="acc-form" class="ac-form" novalidate><div class="grab"></div><div class="sheet-top"><h2 class="panel-title" id="acc-title">Sign in</h2>' +
         '<a class="icon-btn" href="#profile" aria-label="Close">' + ICON.close + "</a></div>" +
-        '<p class="t-sub acc-text">Volt opens inside Telegram and signs you in with your Telegram account. No new password.</p>' +
+        '<p class="t-sub acc-text">Kosmic opens inside Telegram and signs you in with your Telegram account. No new password.</p>' +
         '<ol class="acc-steps"><li><b>1</b><span>Open our bot in Telegram</span></li>' +
-          "<li><b>2</b><span>Tap Open: Volt starts inside Telegram</span></li>" +
+          "<li><b>2</b><span>Tap Open: Kosmic starts inside Telegram</span></li>" +
           '<li><b class="ok">3</b><span>You are signed in with your Telegram name and photo</span></li></ol>' +
         (link
           ? '<a class="btn btn-dark lg block tg-btn" href="' + A.esc(link) + '" target="_blank" rel="noopener">' + TG + "Open in Telegram</a>"
-          : '<p class="acc-soon">' + TG + "<span>Telegram sign-in starts working once the Volt bot is connected.</span></p>") +
+          : '<p class="acc-soon">' + TG + "<span>Telegram sign-in starts working once the Kosmic bot is connected.</span></p>") +
         '<div class="or-rule"><span>or</span></div>' +
         '<label class="field"><span>Your name</span><input id="acc-name" type="text" autocomplete="name" maxlength="30" placeholder="Your name"></label>' +
         '<button class="btn btn-soft lg block" type="submit">Continue without Telegram (demo)</button>' +
@@ -1914,7 +1914,15 @@
       }).join("") + photoCredits() + "</div>" +
       '<div class="help-contact"><strong>Still need help?</strong><span class="t-sub">Chat with our team on Telegram in Uzbek, Russian or English.</span>' +
         (bot ? '<a class="btn btn-dark block tg-btn" href="https://t.me/' + encodeURIComponent(bot) + '" target="_blank" rel="noopener">' + TG + "Chat on Telegram</a>"
-             : '<button type="button" class="btn btn-dark block tg-btn" id="help-tg">' + TG + "Chat on Telegram</button>") + "</div>", "#profile");
+             : '<button type="button" class="btn btn-dark block tg-btn" id="help-tg">' + TG + "Chat on Telegram</button>") + "</div>" +
+      '<a class="pp-link pp-end" href="#privacy">Privacy policy</a>', "#profile");
+  }
+  // The same text as privacy.html (js/privacy.js), inside the app.
+  function openPrivacy() {
+    var P = window.PRIVACY, parts = P.parts.slice(), who = A.config.contact;
+    openPay(sheetTop("Privacy policy", "#help") + '<p class="t-sub acc-text">' + P.updated + '</p><div class="pp">' + parts.map(function (p) {
+      return "<h3>" + p[0] + "</h3><p>" + p[1] + "</p>";
+    }).join("") + (who ? "<h3>" + P.contact[0] + "</h3><p><span>" + P.contact[1] + '</span> <b translate="no">' + A.esc(who) + "</b></p>" : "") + "</div>", "#help");
   }
   function openNotifications() {
     var on = alertsSaved();
@@ -1943,11 +1951,13 @@
       '<label class="field"><span>Phone</span><input name="phone" type="tel" autocomplete="tel" maxlength="20" placeholder="+998"></label>' +
       '<label class="field"><span>District</span><input name="district" type="text" maxlength="40"></label>' +
       '<label class="field"><span>Anything else?</span><input name="note" type="text" maxlength="200"></label>' +
+      '<input name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" hidden>' +
       '<button class="btn btn-dark lg block" type="submit">Send request</button>' +
-      '<p class="t-sub small tp-note">Demo: the request stays on this phone.</p></form>', "#profile");
+      '<p class="t-sub small tp-note">' + (A.config.requestsUrl ? '<span>By sending, you agree to the</span> <a href="#privacy" class="pp-link">Privacy policy</a>'
+        : "Requests open soon. Nothing is sent yet.") + "</p></form>", "#profile");
   }
   $("pay-panel").addEventListener("click", function (e) {
-    if (e.target.closest("#help-tg")) A.toast("Support chat opens once the Volt bot is connected.");
+    if (e.target.closest("#help-tg")) A.toast("Support chat opens once the Kosmic bot is connected.");
   });
   $("pay-panel").addEventListener("change", function (e) {
     var key = e.target.dataset && e.target.dataset.alert;
@@ -1964,11 +1974,18 @@
       A.toast("Fill in the company, your name and the phone number");
       return;
     }
-    var list = A.store.get("partnerRequests", []);
-    list.unshift({ company: v("company"), name: v("name"), phone: v("phone"), district: v("district"), note: v("note"), at: Date.now() });
-    A.store.set("partnerRequests", list.slice(0, 10));
-    openPay('<div class="grab"></div><div class="pay-done"><span class="done-tick">' + A.icon.check(30) + '</span><h2 class="panel-title" id="pay-title">Request sent</h2>' +
-      '<p class="t-sub">Thanks! Our partnerships team will get in touch.</p></div><a class="btn btn-dark lg block" href="#profile">Done</a>', "#profile");
+    var btn = f.querySelector('[type="submit"]');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>Sending…';
+    A.sendRequest({ company: v("company"), name: v("name"), phone: v("phone"), district: v("district"), message: v("note"), website: v("website"), source: "app" }).then(function () {
+      if (!f.isConnected) { A.toast("Request sent"); return; }   // the sheet was closed meanwhile
+      openPay('<div class="grab"></div><div class="pay-done"><span class="done-tick">' + A.icon.check(30) + '</span><h2 class="panel-title" id="pay-title">Request sent</h2>' +
+        '<p class="t-sub">Thanks! Our partnerships team will get in touch.</p></div><a class="btn btn-dark lg block" href="#profile">Done</a>', "#profile");
+    }).catch(function (err) {                            // keep what was typed, so it can be sent again
+      btn.disabled = false;
+      btn.textContent = "Send request";
+      A.toast(A.requestError(err));
+    });
   });
 
   /* ---------- Filters (#filters): power, open 24/7, what's nearby ----------
@@ -2143,11 +2160,12 @@
       showView(from);
       if (from === "profile") renderProfile();
       openCar("#" + from);
-    } else if (name === "profile" || name === "account" || name === "theme" || name === "language" || name === "help" || name === "notifications" || name === "owners") {
+    } else if (name === "profile" || name === "account" || name === "theme" || name === "language" || name === "help" || name === "privacy" || name === "notifications" || name === "owners") {
       showView("profile");
       renderProfile();
       if (name === "account") openAccount();
       if (name === "help") openHelp();
+      if (name === "privacy") openPrivacy();
       if (name === "notifications") openNotifications();
       if (name === "owners") openOwners();
       if (name === "theme" || name === "language") openPicker(name);

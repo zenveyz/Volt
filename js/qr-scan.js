@@ -43,7 +43,7 @@
   //       aim / wrong: the hints while looking and for a QR code that isn't ours (defaults: chargers).
   function open(host, opts) {
     opts = opts || {};
-    var aim = opts.aim || HINT, wrong = opts.wrong || "This QR code isn't for a Volt charger";
+    var aim = opts.aim || HINT, wrong = opts.wrong || "This QR code isn't for a Kosmic charger";
     var el = document.createElement("div");
     el.className = "cam";
     el.setAttribute("role", "dialog");

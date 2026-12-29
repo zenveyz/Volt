@@ -4,7 +4,7 @@
    - By card (Uzcard, Humo, Visa, Mastercard). Later: the number goes straight from this page to the
      payment provider's card API (number + expiry → SMS code → verified card), so your server never
      sees it. Here nothing is sent or kept: the fields are cleared when you leave the screen.
-   - From another phone: a payment link shown as a QR code. With the Volt server running, the other
+   - From another phone: a payment link shown as a QR code. With the Kosmic server running, the other
      phone opens pay.html and pays, and this page notices within 2 seconds.
    Open a screen straight away with topup.html#card or topup.html#qr. */
 (function () {
@@ -366,7 +366,7 @@
     if (!qr) return;
     var url = qr.url;
     if (navigator.share) {
-      navigator.share({ title: A.t("Pay for my Volt top-up"), text: A.t(A.fmt(qr.amount) + " so'm for my EV charging wallet"), url: url })
+      navigator.share({ title: A.t("Pay for my Kosmic top-up"), text: A.t(A.fmt(qr.amount) + " so'm for my EV charging wallet"), url: url })
         .catch(function () { /* closed the share sheet */ });
     } else {
       copyText(url).then(function () { A.toast("Link copied. Send it to whoever will pay."); }, function () { A.toast(url); });

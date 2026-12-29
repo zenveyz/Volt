@@ -1,5 +1,5 @@
 /* ==========================================================
-   Volt — mobile website styles (separate from css/style.css)
+   Kosmic — mobile website styles (separate from css/style.css)
    Phone-first: full-screen map, bottom sheet, tab bar.
    On a computer it shows centred in a phone-sized frame.
    ========================================================== */
@@ -971,3 +971,9 @@ apple-pay-button { display: block; width: 100%; --apple-pay-button-width: 100%; 
 .wl-me { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; border-radius: 50%; background: #2F7BF6; border: 3px solid #fff; transform: translate(-50%, -50%);
   box-shadow: 0 0 0 10px rgba(47, 123, 246, .18); }
 .wl-pin { position: absolute; transform: translate(-50%, -50%); padding: 4px 9px; border-radius: 12px; background: var(--surface); font-size: 11px; font-weight: 600; box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
+
+/* ---------- Privacy policy (#privacy) ---------- */
+.pp h3 { margin: 18px 0 4px; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+.pp p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--muted); }
+.pp-link { text-decoration: underline; text-underline-offset: 2px; }
+.pp-end { align-self: center; padding: 10px 16px; font-size: 14px; color: var(--muted); }

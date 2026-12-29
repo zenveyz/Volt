@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>404 · Kosmic</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230A0A0A'/%3E%3Cpath d='M17.5 5 8 18.5h7l-1.5 8.5L23 13.5h-7z' fill='%23FFFFFF'/%3E%3C/svg%3E">
+  <!-- Shown for any wrong address, at any depth, so everything it needs is in this one file. -->
+  <style>
+    :root { --bg: #F5F5F7; --ink: #0B0B0C; --on: #FFFFFF; --muted: #6E6E73; --soft: #E8E8ED; }
+    :root[data-theme="dark"] { --bg: #12110F; --ink: #F2EEE7; --on: #12110F; --muted: #9A9288; --soft: #2A2723; }
+    * { box-sizing: border-box; margin: 0; }
+    body { min-height: 100vh; display: grid; place-items: center; padding: 32px 20px; background: var(--bg); color: var(--ink); font-family: Manrope, Inter, system-ui, -apple-system, "Segoe UI", sans-serif; text-align: center; }
+    main { max-width: 420px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+    .mark { width: 64px; height: 64px; border-radius: 18px; background: #0B0B0C; display: grid; place-items: center; margin-bottom: 6px; }
+    :root[data-theme="dark"] .mark { box-shadow: inset 0 0 0 1px #3A362F; }
+    .code { font-size: 15px; font-weight: 600; color: var(--muted); }
+    h1 { font-size: 30px; font-weight: 800; letter-spacing: -.035em; line-height: 1.12; }
+    p { font-size: 16px; line-height: 1.5; color: var(--muted); }
+    .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 12px; }
+    a { height: 52px; padding: 0 24px; border-radius: 26px; display: inline-flex; align-items: center; font-size: 15px; font-weight: 600; text-decoration: none; background: var(--ink); color: var(--on); }
+    a.soft { background: var(--soft); color: var(--ink); }
+    a:focus-visible { outline: 2px solid #15A05A; outline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <main>
+    <span class="mark"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" fill="#fff"/></svg></span>
+    <span class="code">404</span>
+    <h1 id="t">Такой страницы нет</h1>
+    <p id="d">Возможно, в адресе опечатка или страница переехала.</p>
+    <div class="row"><a id="map" href="/mobile/">Открыть карту</a><a id="home" class="soft" href="/">На главную</a></div>
+  </main>
+  <script>
+    (function () {
+      function saved(key) { try { return JSON.parse(localStorage.getItem("evweb:" + key)); } catch (e) { return null; } }
+      var root = document.documentElement, T = {
+        uz: ["Bunday sahifa yoʻq", "Manzilda xato bor yoki sahifa koʻchirilgan.", "Xaritani ochish", "Bosh sahifa"],
+        en: ["This page doesn't exist", "The address may be mistyped, or the page has moved.", "Open the map", "Go to the home page"]
+      };
+      // The same choice as js/i18n.js: the saved language, then the browser's.
+      var lang = saved("lang") || (navigator.languages || [navigator.language || ""]).map(function (l) { return l.slice(0, 2).toLowerCase(); })
+        .filter(function (l) { return l === "ru" || l === "uz" || l === "en"; })[0] || "uz";
+      if (T[lang]) { root.lang = lang; ["t", "d", "map", "home"].forEach(function (id, i) { document.getElementById(id).textContent = T[lang][i]; }); }
+      var theme = saved("theme");
+      if (theme === "dark" || (theme === "auto" && matchMedia("(prefers-color-scheme: dark)").matches)) root.setAttribute("data-theme", "dark");
+      var base = /\.github\.io$/.test(location.hostname) ? "/" + location.pathname.split("/")[1] + "/" : "/";   // the github.io copy lives in a folder
+      document.getElementById("home").href = base;
+      document.getElementById("map").href = base + "mobile/";
+    })();
+  </script>
+</body>
+</html>

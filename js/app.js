@@ -9,9 +9,11 @@
 
   /* ---------- Settings you will want to change ---------- */
   var CONFIG = {
-    brand: "Volt",         // Product name. Change it here and every page updates.
+    brand: "Kosmic",       // Product name. Change it here and every page updates.
     pricePerKwh: 900,      // Price in so'm per kWh. null shows "[price]" and "[cost]" instead.
     telegramBot: "",       // Your bot username without @, e.g. "my_ev_bot". Empty = example only.
+    requestsUrl: "",       // Address of cloudflare/requests-worker.js: sends station owners' requests to your Telegram. Empty = the forms send nothing and say so.
+    contact: "",           // Shown in the privacy policy, e.g. "@my_support" or an email. Empty = no contact section.
     defaultHere: { lat: 41.3111, lng: 69.2797, label: "Amir Temur Square" }, // used until the user shares location
     defaultCar: { brand: "BYD", model: "Song Plus", conns: ["gbt", "type2"] },
     idleFreeMin: 10,       // After charging the bay is free for this many minutes…
@@ -276,6 +278,24 @@
       });
     });
   }
+  // A station owner's request → the Worker in cloudflare/ → Telegram. Rejects when it wasn't delivered.
+  function sendRequest(data) {
+    if (!CONFIG.requestsUrl) return Promise.reject(new Error("not-connected"));
+    var stop = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (stop) stop.abort(); }, 15000);
+    return fetch(CONFIG.requestsUrl, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data), signal: stop ? stop.signal : undefined
+    }).then(function (res) {
+      clearTimeout(timer);
+      if (!res.ok) throw new Error(res.status === 429 ? "too-many" : "failed");
+      return true;
+    }, function () { clearTimeout(timer); throw new Error("failed"); });
+  }
+  function requestError(err) {
+    return err && err.message === "not-connected" ? "Requests aren't open yet. Nothing was sent."
+      : err && err.message === "too-many" ? "Too many requests. Try again in an hour."
+      : "Couldn't send the request. Check your connection and try again.";
+  }
   function mergeStation(fresh) {
     var list = window.STATIONS || [];
     for (var i = 0; i < list.length; i++) {
@@ -497,6 +517,7 @@
     lang: lang, t: function (text) { return window.I18N ? I18N.t(text) : text; },
     newSession: newSession, chargeState: chargeState, minsTo: minsTo, activeSession: activeSession, stopSession: stopSession, endSession: endSession,
     toast: toast, addTiles: addTiles, checkedText: checkedText, rewardCharges: rewardCharges, qrSvg: qrSvg,
+    sendRequest: sendRequest, requestError: requestError,
     online: online, api: api, report: report, refreshStations: refreshStations, clientId: clientId
   };
 

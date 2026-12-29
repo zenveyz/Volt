@@ -1,5 +1,5 @@
 /* ==========================================================
-   Volt server: website + station database + driver reports.
+   Kosmic server: website + station database + driver reports.
 
    Start:        node server.js          (or: npm start)
    Open:         http://localhost:3000            (full website)
@@ -240,6 +240,7 @@ const TYPES = {
   ".js": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
   ".svg": "image/svg+xml",
+  ".webmanifest": "application/manifest+json",
   ".png": "image/png",
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
@@ -405,8 +406,7 @@ function serveFile(req, res, urlPath) {
 }
 function notFound(res) {
   res.writeHead(404, headers("text/html; charset=utf-8"));
-  res.end("<!doctype html><meta charset=utf-8><title>Not found</title>" +
-    "<p style=\"font-family:system-ui;padding:40px\">Page not found. <a href=\"/\">Go to the home page</a></p>");
+  fs.readFile(path.join(ROOT, "404.html"), (err, page) => res.end(err ? "Page not found" : page));   // the same page GitHub Pages shows
 }
 
 /* ---------- Server ---------- */
@@ -441,7 +441,7 @@ server.on("error", (err) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`Volt is running with ${countStations.get().n} stations in the database.`);
+  console.log(`Kosmic is running with ${countStations.get().n} stations in the database.`);
   console.log(`  Website:         http://localhost:${PORT}`);
   console.log(`  Mobile website:  http://localhost:${PORT}/mobile/`);
   if (HOST === "0.0.0.0") {

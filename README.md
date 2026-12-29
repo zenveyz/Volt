@@ -1,4 +1,4 @@
-# Volt — EV charging in Tashkent (web)
+# Kosmic — EV charging in Tashkent (web)
 
 A website for an EV charging app in Tashkent: plain HTML, CSS and JavaScript, plus a small
 Node server with a station database. No build step, nothing to install except Node.js (v22.13 or newer).
@@ -7,8 +7,11 @@ Node server with a station database. No build step, nothing to install except No
 
 | Version | Address |
 |---|---|
-| Full website | https://zenveyz.github.io/Volt/ |
-| Mobile website | https://zenveyz.github.io/Volt/mobile/ |
+| Full website | https://kosmic.uz |
+| Mobile website | https://kosmic.uz/mobile/ |
+
+The repository is still called Volt (the old product name). Its GitHub Pages address, https://zenveyz.github.io/Volt/,
+sends visitors to kosmic.uz once the domain is set in Settings → Pages.
 
 GitHub Pages only serves files, it can't run `server.js`. So in the online demo driver reports
 are saved on each phone only. Run `node server.js` (below) to try shared reports.
@@ -110,7 +113,7 @@ station cards counts down; "Skip the wait (demo)" jumps to the moment it frees u
 
 Telegram sign-in: opened as a Telegram Mini App, the phone app signs you in with your Telegram name, username and photo
 (Telegram passes them in `#tgWebAppData=…`). To switch it on:
-1. Create a bot with @BotFather and give it a Main Mini App with the address `https://zenveyz.github.io/Volt/mobile/`.
+1. Create a bot with @BotFather and give it a Main Mini App with the address `https://kosmic.uz/mobile/`.
 2. Put the bot's username (without @) in `telegramBot` in `js/app.js`: Profile → Log in then shows "Open in Telegram".
 3. To check the sign-in for real, run the server with the bot's token: `$env:TELEGRAM_BOT_TOKEN="…"; node server.js`.
    `POST /api/telegram/verify` checks Telegram's signature (`telegram-auth.js`). Keep the token on the server only.
@@ -180,7 +183,7 @@ Uzbek is written in the Latin alphabet (oʻ, gʻ).
 
 All in **`js/app.js`**, at the top:
 
-- `brand` sets the product name on every page. It is currently **"Volt"**. Check that the name is free to register as a trademark in Uzbekistan before you launch.
+- `brand` sets the product name on every page. It is currently **"Kosmic"**. Check that the name is free to register as a trademark in Uzbekistan before you launch.
 - `pricePerKwh` is your price in so'm per kWh (now 900). Set it to `null` and pages show `[price]` and `[cost]` instead.
   When a session ends, the energy and any idle fee are taken from the wallet balance.
 - `idleFreeMin` and `idleFeePerMin`: after charging, the driver has 10 free minutes to move the car, then pays 5 000 so'm for each started minute.
@@ -189,12 +192,31 @@ All in **`js/app.js`**, at the top:
 - `mapTiles` is the map style of the full website. Fine for a prototype; for launch, get your own key from a map provider.
   The mobile website's map styles are at the top of the map code in `mobile/mobile.js` (`MAP_STYLE`).
 
+## Requests from station owners
+
+Both forms (`partner.html` and the app's Profile → For station owners) send the request to your Telegram through a small
+Cloudflare Worker, `cloudflare/requests-worker.js`. The bot's token stays in Cloudflare, never in the website's code.
+Until it is connected the forms say that nothing is sent. To switch it on:
+1. Create a bot with @BotFather and send it any message.
+2. Cloudflare → Workers & Pages → Create → Worker. Replace its code with `cloudflare/requests-worker.js` and deploy.
+3. In the Worker's Settings → Variables and Secrets add the secret `BOT_TOKEN`. Open the Worker's address: it shows the
+   value for the second secret, `CHAT_ID`. Add it and open the address again: it should say everything is ready.
+4. Put the Worker's address in `requestsUrl` in `js/app.js`.
+
+## Name, icon, link preview, privacy
+
+- `manifest.webmanifest` and `img/icon-*.png`, `img/apple-touch-icon.png`: the icon and start screen when the app is added to a phone's home screen.
+- `img/og.png` and the `og:` lines in the pages: the picture and text shown when a link is sent in Telegram and elsewhere.
+- `404.html`: shown for a wrong address (GitHub Pages uses it by itself, `server.js` too).
+- `js/privacy.js`: the privacy policy, shown at `privacy.html` and in the app (Profile → Help). Keep it true when the site
+  starts to save or send something new, and set `contact` in `js/app.js` so people can reach you. Have a lawyer read it before a real launch.
+
 ## What is demo / example
 
 - **Stations** in `data/stations.json` are invented examples at rough district centres. Replace them with real stations you have checked.
 - **Connector states** (free / busy / off) come from `stations.json` until charger networks are connected. Driver reports show next to them.
 - **Wallet, activity, car, favorites, settings and the charging session** are saved only in each user's own browser.
-- **Payments, Telegram messages and the partner form** don't send anything.
+- **Payments and Telegram messages** don't send anything. **Requests from station owners** are sent only after you connect them (below).
 
 ## Next steps toward a real product
 

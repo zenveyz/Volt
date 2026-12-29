@@ -14,7 +14,7 @@ const APP_CACHE = "volt-app-v1";
 const TILE_CACHE = "volt-tiles-v1";
 const MAX_TILES = 600;
 const SHELL = ["./", "./index.html", "./mobile.css", "./mobile.js", "../js/data.js", "../js/app.js", "../js/translations.js",
-  "../js/i18n.js", "../js/rewards.js", "../js/qr-scan.js", "../js/charge-done.js", "../css/charge-done.css"];
+  "../js/i18n.js", "../js/rewards.js", "../js/privacy.js", "../manifest.webmanifest", "../img/icon-192.png", "../js/qr-scan.js", "../js/charge-done.js", "../css/charge-done.css"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(APP_CACHE).then((c) => c.addAll(SHELL)).catch(() => { /* first visit offline: fill as we go */ }));

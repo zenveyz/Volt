@@ -118,7 +118,7 @@
     camera = QrScan.open($("app"), {
       match: function (text) { var c = R.findCode(text); return c && R.inspect(c).ok ? c : null; },
       aim: "Point the camera at the coupon's QR code",
-      wrong: "This QR code isn't a Volt coupon",
+      wrong: "This QR code isn't a Kosmic coupon",
       onFound: check,
       onManual: function () { setTimeout(function () { $("cc").focus(); }, 50); },
       onClose: function () { camera = null; }

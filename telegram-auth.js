@@ -1,7 +1,7 @@
 /* ==========================================================
    Telegram sign-in check (used by server.js → POST /api/telegram/verify).
 
-   When Volt opens as a Telegram Mini App, Telegram gives the page "initData": the user (id, name,
+   When Kosmic opens as a Telegram Mini App, Telegram gives the page "initData": the user (id, name,
    username, photo) plus a signature made with the bot's token. Only the server knows that token
    (set TELEGRAM_BOT_TOKEN when starting it), so only the server can tell real data from fake.
    How Telegram signs it: https://core.telegram.org/bots/webapps#validating-data-received-via-the-mini-app

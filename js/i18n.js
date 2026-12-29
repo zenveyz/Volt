@@ -152,7 +152,7 @@
       if (n.nodeType === 3) doText(n); else doAttrs(n);
     }
   }
-  // "Top up wallet · Volt": the browser tab title, piece by piece.
+  // "Top up wallet · Kosmic": the browser tab title, piece by piece.
   var lastTitle = null;
   function doTitle() {
     if (document.title === lastTitle) return;
