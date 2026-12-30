@@ -62,10 +62,12 @@ function drawScreen(x, s) {
     line(s.pct + "%", 336, 104, 800); line(s.charging, 570, 46, 600); line(s.kwh, 630, 34, 500, "#9aa0b0");
   }
 }
-function buildStation(accent, trim) {
+// The clear lacquer over a colour looks a little richer and costs a lot on a weak card, so there it is left out.
+const lacquer = (weak, o) => { if (!weak) return new THREE.MeshPhysicalMaterial(o); const { clearcoat, clearcoatRoughness, ...rest } = o; return new THREE.MeshStandardMaterial(rest); };
+function buildStation(accent, trim, weak) {
   const g = new THREE.Group();
-  const body = new THREE.MeshPhysicalMaterial({ color: 0x141518, metalness: .35, roughness: .46, clearcoat: .5, clearcoatRoughness: .3 });
-  const glass = new THREE.MeshPhysicalMaterial({ color: 0x050507, roughness: .1, metalness: .1, clearcoat: 1 });
+  const body = lacquer(weak, { color: 0x141518, metalness: .35, roughness: .46, clearcoat: .5, clearcoatRoughness: .3 });
+  const glass = lacquer(weak, { color: 0x050507, roughness: .1, metalness: .1, clearcoat: 1 });
   const add = (geo, mat, x, y, z, shadow = true) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = shadow; g.add(m); return m; };
   add(new RoundedBoxGeometry(.86, .08, .56, 4, .03), trim, 0, .04, 0);
   add(new RoundedBoxGeometry(.66, 1.96, .36, 8, .09), body, 0, 1.06, 0);
@@ -82,8 +84,8 @@ function buildStation(accent, trim) {
   return g;
 }
 // The plug: +Z is the direction it goes into the car. Seven pins, like GB/T.
-function buildPlug(accent) {
-  const g = new THREE.Group(), m = new THREE.MeshPhysicalMaterial({ color: 0x17181b, roughness: .42, metalness: .2, clearcoat: .4 });
+function buildPlug(accent, weak) {
+  const g = new THREE.Group(), m = lacquer(weak, { color: 0x17181b, roughness: .42, metalness: .2, clearcoat: .4 });
   const pin = new THREE.MeshStandardMaterial({ color: 0xc9ccd4, metalness: .9, roughness: .3 });
   const add = (geo, mat, x, y, z, rx = 0) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.rotation.x = rx; o.castShadow = true; g.add(o); };
   add(new THREE.CylinderGeometry(.036, .038, .07, 40), m, 0, 0, -.035, Math.PI / 2);
@@ -101,9 +103,10 @@ export function weakCard() {
   return /Intel|UHD|Iris|Radeon\(TM\) (Graphics|Vega|[4-8]\d0M)|Vega \d|SwiftShader|Basic Render|llvmpipe|Mali|Adreno \(TM\) [3-6]\d\d|PowerVR/i.test(n) && !/Radeon RX|Arc\(TM\) [AB]\d/i.test(n);
 }
 export async function createScene(canvas, { model, phone = false, weak = false, onProgress }) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: phone || !weak, alpha: true, powerPreference: "high-performance" });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false;                      // shadows are redrawn only when something moves renderer.shadowMap.type = weak ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false;   // shadows are redrawn only when something moves
+  renderer.shadowMap.type = weak ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, .05, 60);
   const accent = new THREE.MeshBasicMaterial({ toneMapped: false }), trim = new THREE.MeshStandardMaterial({ metalness: .9, roughness: .32 });
 
@@ -121,10 +124,10 @@ export async function createScene(canvas, { model, phone = false, weak = false, 
   const blob = canvasTexture(256, 512, (x) => { x.filter = "blur(20px)"; x.fillStyle = "#000"; x.beginPath(); x.roundRect(68, 92, 120, 328, 40); x.fill(); x.fill(); }); blob.paint();
   const contact = new THREE.MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false });
 
-  const station = buildStation(accent, trim), plug = buildPlug(accent);
+  const station = buildStation(accent, trim, weak), plug = buildPlug(accent, weak);
   station.add(flat(1.9, 1.05, contact, .004));
   station.position.set(...STATION.pos);
-  const cable = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshPhysicalMaterial({ color: 0x101114, roughness: .5, clearcoat: .3 })); cable.castShadow = true;
+  const cable = new THREE.Mesh(new THREE.BufferGeometry(), lacquer(weak, { color: 0x101114, roughness: .5, clearcoat: .3 })); cable.castShadow = true;
   scene.add(station, plug, cable);
 
   /* ---------- The car ---------- */
