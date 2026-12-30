@@ -300,7 +300,7 @@ export async function createScene(canvas, { phone = false, weak = false }) {
   const q1 = new THREE.Quaternion(), X = V(1, 0, 0), Y = V(0, 1, 0);
   const DRIVE = 27, QUIET = .76;                                       // metres the car drives in and out; from QUIET on it only stands and charges
   function set(s) {
-    const { t, xray = 0, scan = 0, go = 0, time = 0, hold = null, yaw = 0, wiggle = 0, awake = false, rise = 1 } = s, u = station.userData, pct = Math.round(30 + 50 * clamp((t - QUIET) / (1 - QUIET)));
+    const { t, xray = 0, scan = 0, go = 0, time = 0, hold = null, yaw = 0, wiggle = 0, awake = false } = s, u = station.userData, pct = Math.round(30 + 50 * clamp((t - QUIET) / (1 - QUIET)));
     const mode = go > .62 ? "free" : go > .05 ? "thanks" : t >= QUIET ? "charge" : t >= .75 ? "scan" : awake ? "hello" : "free", on = mode === "charge", runs = on ? seg(t, QUIET, .79) * (1 - seg(t, .975, 1)) : 0;
     if (labels) {
       const id = [mode, on ? pct : "", labels.free].join(); if (id !== shown) { shown = id; u.tex.paint({ ...labels, mode, pct, kwh: labels.kwh(((pct - 30) * .75).toFixed(1)) }); }
@@ -315,8 +315,8 @@ export async function createScene(canvas, { phone = false, weak = false }) {
       battery.userData.next.opacity = strength * (.62 + .33 * Math.sin(time * 5));
     }
     // While only the camera moves, the car, the cable and the shadows stay as they are.
-    const pose = [Math.min(t, QUIET).toFixed(4), go.toFixed(4), yaw.toFixed(4), wiggle.toFixed(3), rise.toFixed(4), ready].join(); if (pose === moved) return pct; moved = pose; renderer.shadowMap.needsUpdate = true;
-    station.rotation.y = STATION.turn + yaw; station.position.y = (rise - 1) * 2.3; station.updateMatrixWorld(true);
+    const pose = [Math.min(t, QUIET).toFixed(4), go.toFixed(4), yaw.toFixed(4), wiggle.toFixed(3), ready].join(); if (pose === moved) return pct; moved = pose; renderer.shadowMap.needsUpdate = true;
+    station.rotation.y = STATION.turn + yaw; station.updateMatrixWorld(true);
     const a = 1 - Math.pow(1 - clamp(t / .4), 3), away = Math.pow(clamp((go - .4) / .6), 2), z = DRIVE * (away - (1 - a)), q = go > 0 ? Math.min(t, .75 - .32 * clamp(go / .36)) : t;      // q: the plug goes back the way it came
     car.visible = ready && t > .004 && away < .999; car.position.set(0, 0, z);
     wheels.forEach((w) => w.quaternion.copy(w.userData.q).multiply(q1.setFromAxisAngle(X, z / .33)));

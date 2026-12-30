@@ -143,15 +143,30 @@ function text(P) {
 /* ---------- Pictures instead of 3D ---------- */
 const NAMES = ["station", "arrive", "plug", "scan", "charge", "ready", "leave"];
 const nearest = (P) => P < .62 ? 0 : P < 1.95 ? 1 : P < 2.95 ? 2 : P < 3.95 ? 3 : P < 4.95 ? 4 : P < 5.9 ? 5 : P < 6.6 ? 6 : 0;
-// While the 3D (or only the car) is on its way, a picture of the same moment stands in its place.
-function picture(P) {
-  const real = S && (S.ready || P < .5), e = $("poster"), want = real || performance.now() - began < 700 && P < .5 ? "" : file(`img/${tall ? "tall/" : ""}${NAMES[nearest(P)]}-${theme}.webp`);
-  if (S) root.classList.toggle("ready", !!real && drawn); if (want === shown) return; shown = want;
-  if (!want) { e.classList.remove("on"); return; }
-  if (e.getAttribute("src") === want) { if (e.complete) e.classList.add("on"); return; }
-  e.classList.remove("on"); e.onload = () => { if (shown === want) { e.classList.add("on"); seen = true; } }; e.src = want;
+const TAKEN = [0, 1.3, 2.7, 3.4, 4.5, 5.3, 6.3];                            // the moment each picture was taken
+// Puts a picture exactly where the 3D will draw the same thing, so that the change from one to the other cannot be seen.
+function place(i) {
+  if (!W) return; const a = W / H, own = tall ? 640 / 1385 : 16 / 9, iw = tall ? Math.max(W, H * own) : Math.min(W, H * own), ih = iw / own, v = (tall ? narrow : wide)(TAKEN[i]), s = H / grow(a) / (ih / grow(own));
+const w = s * iw, h = s * ih, px = (x) => x.toFixed(1) + "px";
+  Object.assign($("poster").style, { width: px(w), height: px(h), left: px((.5 + v.shift[0]) * (W - w)), top: px((.5 + v.shift[1]) * (H - h)), right: "auto", bottom: "auto", margin: 0, maxWidth: "none" });
 }
-let still = false, seen = false, drawn = false; const began = performance.now();
+/* The opening: the bright name, then the picture of the station while the name steps back. The 3D and the car are prepared
+   behind the picture, where nobody sees the half-finished frames, and take its place once everything is ready. */
+let opened = false, open; const onStage = new Promise((r) => { open = r; });
+function reveal(e, want) {
+  const show = () => { if (shown === want) { e.classList.add("on"); quieten(); } };
+  if (opened) show(); else window.wordsIn.then((t) => setTimeout(show, Math.max(0, t + 650 - performance.now())));          // the name has its moment first
+}
+function quieten() { if (opened) return; opened = true; $("word").classList.remove("loud"); setTimeout(open, 450); }
+setTimeout(quieten, 3000);
+function picture(P) {
+  const real = !!loaded, e = $("poster"), i = nearest(P), want = real ? "" : file(`img/${tall ? "tall/" : ""}${NAMES[i]}-${theme}.webp`);
+  root.classList.toggle("ready", real && drawn); if (want === shown) return; shown = want; if (want) place(i);
+  if (!want) { e.classList.remove("on"); return; }
+  if (e.getAttribute("src") === want) { if (e.complete) reveal(e, want); return; }
+  e.classList.remove("on"); e.onload = () => reveal(e, want); e.src = want;
+}
+let still = false, drawn = false; const began = performance.now();
 function shots() { if (still) acts.forEach((a, i) => { a.querySelector(".shot").src = file(`img/${NAMES[i]}-${theme}.webp`); }); }
 function goStill() {
   if (still) return; still = true; root.classList.remove("live"); root.classList.add("still");
@@ -161,7 +176,7 @@ function goStill() {
 
 /* ---------- 3D ---------- */
 const phone = Math.min(screen.width, screen.height) < 700, calm = matchMedia("(prefers-reduced-motion: reduce)").matches, saver = navigator.connection && navigator.connection.saveData;
-let pos = null, speed = 0, view = null, yaw = 0, yawTo = 0, wiggle = 0, awake = false, born = 0, last = 0, over = null, pointer = null, quiet = 0;
+let pos = null, speed = 0, view = null, yaw = 0, yawTo = 0, wiggle = 0, awake = false, last = 0, over = null, pointer = null, quiet = 0;
 /* Smoothness. An even rhythm matters more than a high frame rate: a frame every 12 ms, always, looks better than 6, 24, 12, 6.
    So the page measures this graphics card once, picks the sharpness it can keep up with, and then draws every 1st, 2nd or 3rd
    refresh of the screen. When everything has come to rest, one last frame is drawn in full sharpness. */
@@ -171,7 +186,7 @@ const best = () => Math.min(devicePixelRatio || 1, phone ? 1.75 : 2, Math.sqrt((
    its own sharpness and the light scenes are not blurred because of the heavy ones. */
 let load = null, plans = [1, 1], cut = 1;                   // load: [fixed ms, ms per unit of sharpness squared] for light and heavy scenes
 const heavy = (P) => P > 1.75 && P < 4.95 || P > 5.9 && P < 6.5 ? 1 : 0;
-function gauge(P, state) { S.set({ rise: 1, ...state }); S.view((tall ? narrow : wide)(P)); const a = S.cost(W, H, .6), b = S.cost(W, H, 1), k = Math.max(.1, (b - a) / (1 - .36)); return [Math.max(0, b - k), k]; }
+function gauge(P, state) { S.set(state); S.view((tall ? narrow : wide)(P)); const a = S.cost(W, H, .6), b = S.cost(W, H, 1), k = Math.max(.1, (b - a) / (1 - .36)); return [Math.max(0, b - k), k]; }
 function tune() { load = [gauge(1.2, { t: .39 }), gauge(2.6, { t: .745 })]; plan(); }
 function plan() {
   if (!load) return; const top = best(), spare = weak ? 3 : 1;
@@ -183,7 +198,7 @@ function plan() {
 function use(P, force) { const r = Math.max(.75, Math.min(best(), plans[heavy(P)] * cut)); if (!force && Math.abs(r - ratio) < .02) return; ratio = r; S.resize(W, H, ratio); sharp = false; dirty = true; }
 // At rest the picture is drawn finer than the screen itself, which smooths the last rough edges.
 const finest = () => Math.max(ratio, Math.min((devicePixelRatio || 1) * 1.45, 2.4, Math.sqrt((phone ? 2.4e6 : 6.4e6) / (W * H))));
-function resize() { const s = $("scene").getBoundingClientRect(); if (s.width && (Math.abs(s.width - W) > 1 || Math.abs(s.height - H) > 1)) { W = s.width; H = s.height; tall = W / H <= 1; if (S) { use(pos || 0, true); } } measure(); dirty = true; }
+function resize() { const s = $("scene").getBoundingClientRect(); if (s.width && (Math.abs(s.width - W) > 1 || Math.abs(s.height - H) > 1)) { W = s.width; H = s.height; tall = W / H <= 1; if (S) { use(pos || 0, true); } if (!loaded) place(nearest(pos || 0)); } measure(); dirty = true; }
 /* The car and the station turn a few degrees towards the pointer, together. It is the camera that moves around them,
    so nothing in the scene has to be worked out again and it costs no time. */
 const LEAN = { x: 9 * Math.PI / 180, y: 3 * Math.PI / 180 }; let mx = 0, my = 0, toX = 0, toY = 0;
@@ -201,10 +216,12 @@ function hold(v, fov, aspect) {
 }
 // It stays in your hand when you lean with the mouse, and only drifts a little.
 function held(a, b, fov, aspect) { const x = hold(a, fov, aspect), y = hold(b, fov, aspect); return { eye: b.cam, pos: y.pos.map((v, i) => v + (x.pos[i] - v) * -.07) }; }
-function draw(P, rise = 1) {
+// Short or narrow screens see a little more of the scene.
+const grow = (aspect) => tall ? Math.max(.5 / aspect, clamp(aspect / .47, 1, 1.35)) : Math.max(1, 1.78 / aspect);
+function draw(P) {
   const plain = (tall ? narrow : wide)(P); view = lean(plain);
-  const aspect = W / H, grow = tall ? Math.max(.5 / aspect, clamp(aspect / .47, 1, 1.35)) : Math.max(1, 1.78 / aspect); let fov = view.fov; if (grow > 1) fov = 2 * Math.atan(Math.tan(fov * Math.PI / 360) * grow) * 180 / Math.PI;   // short or narrow screens see a little more of the scene
-  percent(S.set({ t: view.t, xray: clamp(view.xray), scan: clamp(view.scan), go: clamp(view.go), time: performance.now() / 1000 % 1000, hold: plain.scan > .001 ? held(plain, view, fov, aspect) : null, yaw, wiggle, awake: awake && P < .9, rise })); S.view({ ...view, fov }); S.render(); if (!drawn) { drawn = true; dirty = true; }
+  const aspect = W / H, fov = 2 * Math.atan(Math.tan(view.fov * Math.PI / 360) * grow(aspect)) * 180 / Math.PI;
+  percent(S.set({ t: view.t, xray: clamp(view.xray), scan: clamp(view.scan), go: clamp(view.go), time: performance.now() / 1000 % 1000, hold: plain.scan > .001 ? held(plain, view, fov, aspect) : null, yaw, wiggle, awake: awake && P < .9 })); S.view({ ...view, fov }); S.render(); if (!drawn) { drawn = true; dirty = true; }
 }
 // Messages like the ones the bot sends, each at its moment of the story.
 const WHEN = [[.95, 1.72], [3.6, 4.12], [4.78, 5.5], [6.42, 9]];
@@ -220,38 +237,37 @@ function frame(now) {
   const goal = position(); if (pos === null) { pos = goal; speed = 0; }
   const w0 = 5.2, x = pos - goal, tmp = (speed + w0 * x) * dt, e = Math.exp(-w0 * dt); speed = (speed - w0 * tmp) * e; pos = goal + (x + tmp) * e; speed = clamp(speed, -3, 3);
   let moving = Math.abs(pos - goal) > .00008 || Math.abs(speed) > .0005; if (!moving) { pos = goal; speed = 0; }
-  const P = pos, k = 1 - Math.pow(.004, dt), rise = smooth(clamp((now - born) / 1200));
+  const P = pos, k = 1 - Math.pow(.004, dt);
   const turn = P < 2 ? yawTo * (1 - smooth(clamp(P - 1))) : 0; if (Math.abs(turn - yaw) > .0004) { yaw += (turn - yaw) * k; moving = true; }
-  if (Math.abs(toX - mx) + Math.abs(toY - my) > .004) { const l = 1 - Math.pow(.012, dt); mx += (toX - mx) * l; my += (toY - my) * l; moving = true; }
+  if (loaded && now - loaded > 600 && Math.abs(toX - mx) + Math.abs(toY - my) > .004) { const l = 1 - Math.pow(.012, dt); mx += (toX - mx) * l; my += (toY - my) * l; moving = true; }
   const w = over === "plug" ? Math.sin(now / 150) : 0; if (Math.abs(w - wiggle) > .002) { wiggle += (w - wiggle) * .2; moving = true; }
   if (S && S.paintStep(1 - Math.pow(.006, dt))) moving = true;
   quiet = moving ? 0 : quiet + raw;
-  if (S && rise < 1 || S && S.flowing && quiet < 9000) dirty = true;                  // the current keeps running for a while after the scroll has stopped
+  if (loaded && S.flowing && quiet < 9000) dirty = true;                  // the current keeps running for a while after the scroll has stopped
   idle = !moving && !dirty && enter >= 1 && sharp;
   if (!moving && !dirty && enter >= 1) {
-    if (S && !S.busy && !sharp && quiet > 160) { sharp = true; S.resize(W, H, finest()); S.render(); }
+    if (loaded && !sharp && quiet > 160) { sharp = true; S.resize(W, H, finest()); S.render(); }
     return;
   }
-  dirty = false; text(P); picture(P); notes(P); const n = $("word"); n.style.opacity = 1 - clamp(P / .8); n.style.transform = `translate3d(${-P * 9}vw, 0, 0)`; n.classList.toggle("loud", now - began < 450 && P < .3);
-  if (!S) { percent(30 + 50 * clamp(((tall ? narrow : wide)(P).t - .76) / .24)); if (now - began < 1500) dirty = true; return; }
-  if (S.busy) { dirty = true; return; }                                          // the car is being prepared: the last picture stays for a moment
+  dirty = false; text(P); picture(P); notes(P); const n = $("word"); n.style.opacity = 1 - clamp(P / .8); n.style.transform = `translate3d(${-P * 9}vw, 0, 0)`;
+  if (!loaded) { percent(30 + 50 * clamp(((tall ? narrow : wide)(P).t - .76) / .24)); return; }
   use(P); if (sharp) { sharp = false; S.resize(W, H, ratio); }
-  draw(P, rise); tip(P);
+  draw(P); tip(P);
   // Still late, for example on battery? Draw fewer pixels, then fewer frames, and in the end show pictures.
   if (loaded && now - loaded > 1500 && moving && raw < 400) { gaps.push(raw); if (gaps.length === 40) { const g = gaps.sort((x, y) => x - y), slow = g[30] > beat * every * 1.45; gaps = []; if (!slow) late = Math.max(0, late - 1); else if (++late > 1) { late = 0; if (ratio > .82) { cut *= .86; use(P); } else if (beat * (every + 1) < 34) every++; else if (g[20] > 75) goStill(); } } }
 }
 function tip(P) {
-  const e = $("tip"), show = S && P < .9 && over === "plug"; e.classList.toggle("on", !!show); if (!show) return;
+  const e = $("tip"), show = loaded && P < .9 && over === "plug"; e.classList.toggle("on", !!show); if (!show) return;
   const [x, y] = S.project("plug"); e.textContent = T[lang].plug; e.style.transform = `translate(${clamp(x - e.offsetWidth - 26, 12, W - e.offsetWidth - 12)}px, ${y - 18}px)`;
 }
 function point(e) {
-  if (!S || still) return; const x = e.clientX / W * 2 - 1, y = 1 - e.clientY / H * 2, P = pos || 0;
+  if (!loaded || still) return; const x = e.clientX / W * 2 - 1, y = 1 - e.clientY / H * 2, P = pos || 0;
   if (e.pointerType === "mouse") { toX = clamp(x, -1, 1); toY = clamp(y, -1, 1); }
   if (P < .9) { const o = S.hit(x, y); if (o !== over) { over = o; dirty = true; } const a = o === "screen"; if (a !== awake) { awake = a; dirty = true; } }
   else if (over) { over = null; awake = false; dirty = true; }
 }
 addEventListener("pointermove", (e) => { if (pointer && e.pointerType !== "mouse" && pos < .9) { yawTo = clamp(pointer.yaw + (e.clientX - pointer.x) / W * 1.6, -.7, .6); dirty = true; } else point(e); }, { passive: true });
-addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse") { pointer = { x: e.clientX, yaw: yawTo }; point(e); } }, { passive: true });
+addEventListener("pointerdown", (e) => { if (loaded && e.pointerType !== "mouse") { pointer = { x: e.clientX, yaw: yawTo }; point(e); } }, { passive: true });
 ["pointerup", "pointercancel"].forEach((n) => addEventListener(n, () => { pointer = null; }, { passive: true }));
 document.documentElement.addEventListener("pointerleave", () => { toX = toY = 0; });      // back to the middle when the pointer leaves the page
 addEventListener("resize", resize);
@@ -265,12 +281,12 @@ async function start3D() {
   weak = weakCard(); const line = navigator.connection || {}, small = phone || weak || line.downlink < 4 || /2g|3g/.test(line.effectiveType || "");
   const model = fetch(file(small ? "models/car-phone.glb" : "models/car-desk.glb")).then((r) => { if (!r.ok) throw new Error("model " + r.status); return r.arrayBuffer(); }); model.catch(() => {});   // on its way together with the code, not after it
   const rhythm = new Promise((done) => { const g = []; let l = 0; const f = (n) => { if (l) g.push(n - l); l = n; if (g.length < 14) requestAnimationFrame(f); else done(clamp(g.sort((x, y) => x - y)[4], 4, 17.5)); }; requestAnimationFrame(f); setTimeout(() => done(16.7), 600); });
-  const { createScene } = await import("./scene.js?v=9"); beat = await rhythm; if (still) return;
+  const { createScene } = await import("./scene.js?v=10"); beat = await rhythm; await onStage; if (still) return;
   const scene = await createScene($("scene"), { phone, weak }); scene.setLabels(T[lang]); scene.theme(theme); scene.setPaint(picked || AUTO[theme], true); scene.resize(W, H, ratio); scene.view((tall ? narrow : wide)(0)); scene.set({ t: 0 }); await scene.prepare(); if (still) return;
-  $("scene").addEventListener("webglcontextlost", goStill); S = scene; look(true); born = performance.now() - (seen ? 1e4 : 0); dirty = true;    // the station rises, unless its picture is already there
-  document.fonts.ready.then(() => document.fonts.load("800 92px Manrope", "kosmic")).then(() => { S.letters(); dirty = true; });
+  $("scene").addEventListener("webglcontextlost", goStill); S = scene; look(true);
+  window.fontReady.then(() => { S.letters(); dirty = true; });
   const rest = () => new Promise((r) => { const t = performance.now(); (function look() { if (quiet > 180 && enter >= 1 || performance.now() - t > 2500) r(); else setTimeout(look, 60); })(); });
-  await Promise.all([appScreens(), S.loadCar(model, rest)]); tune(); draw(pos || 0); S.free(); loaded = performance.now(); dirty = true;
+  await Promise.all([appScreens(), S.loadCar(model, rest)]); tune(); pos = null; draw(position()); S.free(); loaded = performance.now(); dirty = true;
 }
 SITE.words(T); words(); look(true); root.classList.add("live"); resize();
 if (calm || saver || !window.WebGL2RenderingContext) goStill();
