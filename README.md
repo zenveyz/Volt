@@ -74,8 +74,8 @@ Every page also gets live stations through `/js/data.js`, which the server build
 
 | | Files | Made for |
 |---|---|---|
-| Full website | `index.html`, `map.html` … + `css/style.css`, `js/pages/*.js` | computers and tablets |
-| Mobile website | `mobile/index.html`, `mobile/mobile.css`, `mobile/mobile.js` | phones: full-screen map with station cards, tab bar |
+| Website | `index.html`, `map.html`, `drivers.html`, `bonus.html`, `partner.html`, `privacy.html` + `css/site.css`, `js/site.js` | everyone: what Kosmic is, the map, requests from partners |
+| The app | `mobile/index.html`, `mobile/mobile.css`, `mobile/mobile.js` | phones: map, charging, booking, wallet, profile |
 
 The mobile map is a vector map from [OpenFreeMap](https://openfreemap.org) (free, no key), drawn with
 MapLibre GL JS 5. Profile → Appearance switches between a light and a dark look (or follows the phone).
@@ -159,23 +159,36 @@ Uzbek is written in the Latin alphabet (oʻ, gʻ).
 - To find text that has no translation yet, open a page in Russian or Uzbek and run `I18N.missing()` in the browser console.
 - Station names, districts and the mobile map's street names are translated too.
 
-## Pages of the full website
+## Pages of the website
+
+The menu, footer, languages and the light and dark theme of the pages in the first table are in `js/site.js` and `css/site.css`.
+The Russian text stands in the HTML with `data-t="key"`; `SITE.words({ uz, en })` on the page adds the other two languages.
+
+| Page | What it does |
+|---|---|
+| `index.html` | Home page: the 3D story with the car (`3d/`), then the ways on |
+| `map.html` | Map on the whole screen, search, filters, one station's card, driver reports. `?station=city` opens a station, `?conn=gbt,type2` sets the connectors |
+| `drivers.html` | Booking, payment, connectors by car brand, questions |
+| `bonus.html` | Rewards for charging and how coupons work. The venues' names are left out until there are agreements |
+| `partner.html` | Two doors, a station or a café (`#cafe`), each with its own form |
+| `privacy.html` | Privacy policy (text in `js/privacy.js`) |
+
+The phone pictures are `img/phone/<charge or wallet>-<theme>-<language>.webp`. Take them again when these screens of the app change.
+
+Pages of the first website. Those marked → now lead to the same screen of the app (`js/to-app.js`); `home-old.html` is the old home page.
 
 | File | What it is |
 |---|---|
-| `index.html` | Landing page |
-| `map.html` | Real map of Tashkent, station list, filters, search, station details, driver reports |
-| `charging.html` | Charging session: fills to 100% in about 15 seconds (a sped-up demo), then "Charging complete" with the free-time countdown and idle fee. "End session" earlier stops it there and shows the same screen ("Charging stopped") |
-| `account.html` | Wallet, activity, car, settings |
-| `reserve.html` | Hold a connector for 15 min, or join the queue |
-| `route.html` | Route preview + "Open in Yandex Maps / Google Maps" |
+| `charging.html` | → Charging session: fills to 100% in about 15 seconds (a sped-up demo), then "Charging complete" with the free-time countdown and idle fee. "End session" earlier stops it there and shows the same screen ("Charging stopped") |
+| `account.html` | → Wallet, activity, car, settings |
+| `reserve.html` | → Hold a connector for 15 min, or join the queue |
+| `route.html` | → Route preview + "Open in Yandex Maps / Google Maps" |
 | `topup.html` | Top up the wallet with Payme, Click, Apple Pay (Apple's own button from the Apple Pay JS SDK), by card, or from another phone by QR code (demo, no real money) |
 | `pay.html` | What the other phone opens from that QR code: pay someone else's top-up |
-| `receipt.html` | Receipt after a session, "Save as PDF", rating |
-| `add-car.html` | Pick your car and connectors (the map filters by this) |
-| `help.html` | Searchable FAQ + notification settings |
+| `receipt.html` | → Receipt after a session, "Save as PDF", rating |
+| `add-car.html` | → Pick your car and connectors (the map filters by this) |
+| `help.html` | → Searchable FAQ + notification settings |
 | `telegram.html` | Telegram Mini App page with an animated chat preview |
-| `partner.html` | Form for charging-station owners |
 | `mobile/cashier.html` | The till's page for partner venues: check a driver's coupon (scan or type), mark it as given |
 | `stickers.html` | Printable QR codes, one per station, to stick on chargers (each opens `mobile/#charging/<id>`) |
 
@@ -190,11 +203,11 @@ All in **`js/app.js`**, at the top:
   The "Charging complete" screen (`js/charge-done.js`) counts this down; its "Skip to the end of the free time (demo)" link jumps to the last 5 seconds for a demo.
 - `telegramBot` is your bot's username. Until you set it, the Telegram button only shows a message.
 - `mapTiles` is the map style of the full website. Fine for a prototype; for launch, get your own key from a map provider.
-  The mobile website's map styles are at the top of the map code in `mobile/mobile.js` (`MAP_STYLE`).
+  The map's colours, for the website and the app, are in `js/map-style.js`.
 
-## Requests from station owners
+## Requests from station owners and cafés
 
-Both forms (`partner.html` and the app's Profile → For station owners) send the request to your Telegram through a small
+The forms (`partner.html` and the app's Profile → For station owners) send the request to your Telegram through a small
 Cloudflare Worker, `cloudflare/requests-worker.js`. The bot's token stays in Cloudflare, never in the website's code.
 Until it is connected the forms say that nothing is sent. To switch it on:
 1. Create a bot with @BotFather and send it any message.
@@ -211,12 +224,14 @@ Until it is connected the forms say that nothing is sent. To switch it on:
 - `js/privacy.js`: the privacy policy, shown at `privacy.html` and in the app (Profile → Help). Keep it true when the site
   starts to save or send something new, and set `contact` in `js/app.js` so people can reach you. Have a lawyer read it before a real launch.
 
-## Trial 3D home page (`3d/`)
+## 3D on the home page (`3d/`)
 
-`3d/index.html` is a trial of a new home page: the station, the car and the cable in 3D, moved by the scroll, with a light and a dark
-theme. Nothing links to it yet. `scene.js` draws the scene, `page.js` holds the texts and the story, `vendor/` is Three.js (MIT).
+`index.html` tells its story with the station, the car and the cable in 3D, moved by the scroll, with a light and a dark theme.
+`scene.js` draws the scene, `page.js` holds the texts and the story, `vendor/` is Three.js (MIT).
 The text and the pictures in `img/` show first; the 3D takes over when it has loaded. With motion switched off, data saver or a slow
-phone the pictures stay. After changing the look of the scene, make the pictures again (transparent, `img/` 16:9 and `img/tall/` for phones).
+phone the pictures stay. The phone in the story shows real screens of the app: `app/*.webp`, one pair per language and theme, 440 x 956 at 1.5x, with the changing
+numbers left out (`SPOTS` in `page.js` says where they go). Take them again when the app's scanner or charging screen changes.
+After changing the look of the scene, make the pictures again (transparent, `img/` 16:9 and `img/tall/` for phones).
 `vendor/three.lite.js` holds only the parts of Three.js 0.170 that `scene.js` uses. To add a part, name it in `vendor/lite.entry.js` and run
 `npx esbuild 3d/vendor/lite.entry.js --bundle --minify --format=esm --outfile=3d/vendor/three.lite.js` in a folder with `three@0.170`; then raise its `?v=`.
 The car is "Tesla Roadster 2020" by metarex.4d (CC BY 4.0, changed: badges removed, simplified, repainted, socket added).

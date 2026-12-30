@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#12110F">
+  <meta name="description" content="Заряжайте машину и получайте круассан, хот-дог или бургер в кафе рядом со станцией.">
+  <title>Бонусы · Kosmic</title>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Kosmic">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:title" content="Бонусы · Kosmic">
+  <meta property="og:description" content="Заряжайте машину и получайте круассан, хот-дог или бургер в кафе рядом со станцией.">
+  <meta property="og:url" content="https://kosmic.uz/bonus.html">
+  <meta property="og:image" content="https://kosmic.uz/img/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Kosmic">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230A0A0A'/%3E%3Cpath d='M17.5 5 8 18.5h7l-1.5 8.5L23 13.5h-7z' fill='%23FFFFFF'/%3E%3C/svg%3E">
+  <script src="js/site.js?v=2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/site.css?v=2">
+</head>
+<body data-landing>
+  <script>SITE.header("bonus")</script>
+
+  <main class="page"><div class="wrap">
+    <section class="split">
+      <div class="copy">
+        <h1 data-t="h1">Машина ест, и вы тоже</h1>
+        <p class="lead" data-t="lead">Каждая зарядка от 20 кВт·ч приближает к угощению в кафе рядом со станцией.</p>
+        <div class="row"><a class="btn" href="mobile/#rewards" data-t="mine">Мои бонусы</a><a class="btn soft" href="partner.html#cafe" data-t="cafe">У меня кафе</a></div>
+      </div>
+      <img class="hero-phone" data-src="img/phone/wallet-{theme}-{lang}.webp" width="577" height="1300" alt="Бонусы в кошельке приложения">
+    </section>
+
+    <section class="part">
+      <h2 data-t="th">На что хватит</h2>
+      <div class="treats" id="treats"></div>
+      <div class="panel count">
+        <div class="step" role="group" aria-label="Зарядок" data-t-aria="charges"><button type="button" class="round" id="less" aria-label="Меньше" data-t-aria="less"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button><output id="n">3</output><button type="button" class="round" id="more" aria-label="Больше" data-t-aria="more"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
+        <p id="sum" aria-live="polite"></p>
+      </div>
+      <p class="note-line" data-t="ex">Угощения пока для примера: договоров с кафе ещё нет.</p>
+    </section>
+
+    <section class="part">
+      <h2 data-t="hh">Как это работает</h2>
+      <ol class="steps">
+        <li><b data-t="s1">Зарядитесь</b><p data-t="s1p">Считается каждая зарядка от 20 кВт·ч.</p></li>
+        <li><b data-t="s2">Обменяйте</b><p data-t="s2p">В кошельке приложения выберите угощение и получите купон.</p></li>
+        <li><b data-t="s3">Покажите код</b><p data-t="s3p">Кассир отсканирует его или введёт 9 цифр. Купон действует 7 дней.</p></li>
+      </ol>
+    </section>
+
+    <section class="end">
+      <h2 data-t="eh">У вас кафе рядом со станцией?</h2>
+      <p class="lead" data-t="ep">Пока машина заряжается, водитель свободен. Пусть он проведёт это время у вас.</p>
+      <a class="btn" href="partner.html#cafe" data-t="join">Стать партнёром</a>
+    </section>
+  </div></main>
+
+  <script>SITE.footer()</script>
+  <script>
+    SITE.words({
+      uz: {
+        title: "Bonuslar",
+        h1: "Avtomobil ham, siz ham toʻyasiz",
+        lead: "20 kVt·soatdan boshlab har bir quvvatlash stansiya yonidagi kafedagi taomga yaqinlashtiradi.",
+        mine: "Bonuslarim",
+        cafe: "Menda kafe bor",
+        th: "Nimaga yetadi",
+        charges: "Quvvatlashlar",
+        less: "Kamroq",
+        more: "Koʻproq",
+        ex: "Taomlar hozircha namuna: kafelar bilan shartnoma hali yoʻq.",
+        hh: "Qanday ishlaydi",
+        s1: "Quvvatlang",
+        s1p: "20 kVt·soatdan boshlab har bir quvvatlash hisoblanadi.",
+        s2: "Almashtiring",
+        s2p: "Ilova hamyonida taomni tanlang va kupon oling.",
+        s3: "Kodni koʻrsating",
+        s3p: "Kassir uni skanerlaydi yoki 9 raqamni kiritadi. Kupon 7 kun amal qiladi.",
+        eh: "Stansiya yonida kafengiz bormi?",
+        ep: "Avtomobil quvvatlanayotganda haydovchi boʻsh. Bu vaqtni sizda oʻtkazsin.",
+        join: "Hamkor boʻlish"
+      },
+      en: {
+        title: "Rewards",
+        h1: "The car eats, and so do you",
+        lead: "Every charge of 20 kWh or more brings you closer to a treat at a café by the station.",
+        mine: "My rewards",
+        cafe: "I have a café",
+        th: "What it gets you",
+        charges: "Charges",
+        less: "Fewer",
+        more: "More",
+        ex: "The treats are examples for now: there are no agreements with cafés yet.",
+        hh: "How it works",
+        s1: "Charge",
+        s1p: "Every charge of 20 kWh or more counts.",
+        s2: "Swap",
+        s2p: "Pick a treat in the app's wallet and get a coupon.",
+        s3: "Show the code",
+        s3p: "The cashier scans it or types 9 digits. A coupon is valid for 7 days.",
+        eh: "Is your café near a station?",
+        ep: "While the car is charging, the driver is free. Let them spend that time with you.",
+        join: "Become a partner"
+      }
+    });
+  </script>
+  <script src="js/app.js?v=20"></script>
+  <script src="js/rewards.js?v=4"></script>
+  <script src="js/pages/bonus.js?v=1"></script>
+</body>
+</html>

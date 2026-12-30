@@ -1,4 +1,4 @@
-/* Requests from station owners → your Telegram.
+/* Requests from station owners and cafés → your Telegram.
    A Cloudflare Worker: the forms (partner.html and the app's "For station owners") send a request here,
    and the Worker passes it on through your Telegram bot. The bot's token is kept in Cloudflare only,
    never in the website's code. How to switch it on: README, "Requests from station owners".
@@ -79,7 +79,7 @@ export default {
     if (tooMany(request.headers.get("CF-Connecting-IP") || "?")) return reply(429, { error: "too-many" }, origin);
 
     const lines = FIELDS.map(([key, label, max]) => [label, clean(data[key], max)]).filter((l) => l[1]).map((l) => l[0] + ": " + l[1]);
-    const sent = await telegram(env, "sendMessage", { chat_id: env.CHAT_ID, text: "⚡ Новая заявка от владельца станции\n\n" + lines.join("\n") }).catch(() => null);
+    const sent = await telegram(env, "sendMessage", { chat_id: env.CHAT_ID, text: (data.kind === "cafe" ? "☕ Новая заявка от кафе" : "⚡ Новая заявка от владельца станции") + "\n\n" + lines.join("\n") }).catch(() => null);
     return sent && sent.ok ? reply(200, { ok: true }, origin) : reply(502, { error: "telegram" }, origin);
   }
 };

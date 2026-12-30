@@ -1,15 +1,16 @@
 <!doctype html>
-<html lang="en">
+<html lang="ru" data-theme="dark">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#F5F5F7">
-  <title>For station owners</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#12110F">
+  <meta name="description" content="Подключите свою станцию к карте Kosmic или приглашайте водителей в своё кафе, пока машина заряжается.">
+  <title>Партнёрам · Kosmic</title>
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Kosmic">
   <meta property="og:locale" content="ru_RU">
-  <meta property="og:title" content="Владельцам зарядных станций · Kosmic">
-  <meta property="og:description" content="Добавьте свою станцию на карту Kosmic, чтобы её видели водители электромобилей в Ташкенте.">
+  <meta property="og:title" content="Партнёрам · Kosmic">
+  <meta property="og:description" content="Подключите свою станцию к карте Kosmic или приглашайте водителей в своё кафе, пока машина заряжается.">
   <meta property="og:url" content="https://kosmic.uz/partner.html">
   <meta property="og:image" content="https://kosmic.uz/img/og.png">
   <meta property="og:image:width" content="1200">
@@ -19,98 +20,197 @@
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-title" content="Kosmic">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230A0A0A'/%3E%3Cpath d='M17.5 5 8 18.5h7l-1.5 8.5L23 13.5h-7z' fill='%23FFFFFF'/%3E%3C/svg%3E">
+  <script src="js/site.js?v=2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=10">
-  <script src="js/translations.js?v=23"></script>
-  <script src="js/i18n.js?v=3"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/site.css?v=2">
 </head>
-<body>
-  <div data-header="site" data-active="partner"></div>
+<body data-landing>
+  <script>SITE.header("partner")</script>
 
-  <main class="container mid cols" style="gap:40px;padding-top:48px">
-    <section class="stack lg" style="flex:1 1 380px;min-width:0">
-      <a class="back" href="index.html" data-history>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>
-        Back
-      </a>
-      <span class="badge rise">For station owners</span>
-      <h1 class="title lg rise d1">Put your chargers on the map.</h1>
-      <p class="lead rise d2">Reach EV drivers across Tashkent. We handle discovery, live status, reservations and payments.</p>
-      <div class="stack rise d3" style="gap:14px">
-        <div class="row" style="align-items:flex-start;gap:14px">
-          <span class="tile" style="background:#fff"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1D1D1F" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></span>
-          <span class="stack" style="gap:3px"><strong>Drivers find you</strong><span class="t-sub" style="font-size:14px;line-height:1.5">Your station appears to every driver whose car fits your connectors.</span></span>
-        </div>
-        <div class="row" style="align-items:flex-start;gap:14px">
-          <span class="tile" style="background:#fff"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1D1D1F" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18"/></svg></span>
-          <span class="stack" style="gap:3px"><strong>Payments built in</strong><span class="t-sub" style="font-size:14px;line-height:1.5">Drivers pay with Payme, Click, Apple Pay or any Uzcard, Humo, Visa or Mastercard card.</span></span>
-        </div>
-        <div class="row" style="align-items:flex-start;gap:14px">
-          <span class="tile" style="background:#fff"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1D1D1F" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
-          <span class="stack" style="gap:3px"><strong>Reports and alerts</strong><span class="t-sub" style="font-size:14px;line-height:1.5">See sessions and earnings, and hear first when a driver reports a problem.</span></span>
-        </div>
+  <main class="page"><div class="wrap">
+    <h1 data-t="h1">Зарабатывайте с Kosmic</h1>
+    <div class="doors" role="tablist" id="doors">
+      <button type="button" class="door" role="tab" id="tab-station" aria-controls="station" aria-selected="true"><b data-t="t1">У меня станция</b><span data-t="t1p">Подключим к карте, оплате и брони</span></button>
+      <button type="button" class="door" role="tab" id="tab-cafe" aria-controls="cafe" aria-selected="false" tabindex="-1"><b data-t="t2">У меня кафе</b><span data-t="t2p">Приведём водителей, пока машина заряжается</span></button>
+    </div>
+
+    <section class="offer" id="station" role="tabpanel" aria-labelledby="tab-station">
+      <div class="gains">
+        <div><h2 data-t="sh">Вашу станцию увидят</h2></div>
+        <div><h3 data-t="s1">Водители находят вас</h3><p class="text" data-t="s1p">Станция видна каждому, чьей машине подходят ваши разъёмы.</p></div>
+        <div><h3 data-t="s2">Оплата уже встроена</h3><p class="text" data-t="s2p">Водитель платит из кошелька приложения: Payme, Click, Apple Pay или карта.</p></div>
+        <div><h3 data-t="s3">Отчёты и уведомления</h3><p class="text" data-t="s3p">Смотрите сеансы и доход и первыми узнавайте, когда водитель сообщил о проблеме.</p></div>
+        <a class="btn soft" href="stickers.html" style="justify-self:start" data-t="codes">QR-коды для станций</a>
       </div>
-      <a class="btn btn-soft" href="stickers.html" style="align-self:flex-start">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2M20 14v6h-6"/></svg>
-        QR codes for your chargers
-      </a>
-    </section>
-
-    <section class="card stack rise d2" aria-label="Partner request" style="flex:1 1 460px;min-width:0">
-      <form class="stack" id="form" novalidate>
-        <h2 class="h2" style="font-size:24px">Tell us about your site</h2>
-        <div class="fields">
-          <label class="field"><span>Company</span><input name="company" type="text" placeholder="Company name" required autocomplete="organization"></label>
-          <label class="field"><span>Your name</span><input name="name" type="text" placeholder="Full name" required autocomplete="name"></label>
-        </div>
-        <div class="fields">
-          <label class="field"><span>Phone</span><input name="phone" type="tel" placeholder="+998" required autocomplete="tel"></label>
-          <label class="field"><span>District</span>
-            <select name="district">
-              <option>Shaykhontohur</option><option>Yunusobod</option><option>Mirzo Ulug'bek</option><option>Chilonzor</option>
-              <option>Yakkasaroy</option><option>Sergeli</option><option>Other</option>
-            </select>
-          </label>
-        </div>
-        <div class="stack sm">
-          <span class="eyebrow">How many chargers?</span>
-          <div class="grid-3" role="radiogroup" aria-label="Number of chargers" id="sizes">
-            <button type="button" class="choice" role="radio" aria-checked="true" data-size="1–5">1–5</button>
-            <button type="button" class="choice" role="radio" aria-checked="false" data-size="6–20">6–20</button>
-            <button type="button" class="choice" role="radio" aria-checked="false" data-size="20+">20+</button>
+      <div>
+        <form class="panel" data-kind="station" novalidate>
+          <label class="field"><span data-t="fcomp">Компания</span><input name="company" type="text" required maxlength="60" autocomplete="organization"><small class="err" data-t="need">Заполните это поле</small></label>
+          <div class="two">
+            <label class="field"><span data-t="fname">Ваше имя</span><input name="name" type="text" required maxlength="60" autocomplete="name"><small class="err" data-t="need">Заполните это поле</small></label>
+            <label class="field"><span data-t="fphone">Телефон</span><input name="phone" type="tel" inputmode="tel" required maxlength="25" placeholder="+998" autocomplete="tel"><small class="err" data-t="needphone">Нужен номер целиком</small></label>
           </div>
-        </div>
-        <div class="stack sm">
-          <span class="eyebrow">Charger types</span>
-          <div class="row wrap" style="gap:8px" id="types">
-            <button type="button" class="chip" aria-pressed="true" data-type="DC">DC fast</button>
-            <button type="button" class="chip" aria-pressed="false" data-type="AC">AC</button>
-            <button type="button" class="chip" aria-pressed="true" data-type="GB/T">GB/T</button>
-            <button type="button" class="chip" aria-pressed="false" data-type="CCS2">CCS2</button>
-          </div>
-        </div>
-        <label class="field"><span>Anything else?</span><textarea name="message" rows="3" placeholder="Opening hours, parking, questions…"></textarea></label>
-        <button class="btn btn-dark lg block" type="submit" id="send">Send request</button>
-        <input name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" hidden>
-        <span class="t-sub" style="font-size:12px" id="form-note"><span>By sending, you agree to the</span> <a href="privacy.html" style="text-decoration:underline">Privacy policy</a></span>
-      </form>
-
-      <div class="center-card hidden" id="sent" style="padding:32px 8px">
-        <span class="success pop"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="check" d="m6 12.5 4 4 8-9"/></svg></span>
-        <h2 class="title" style="font-size:28px">Request sent</h2>
-        <p class="lead" style="font-size:16px" id="sent-text">Thanks! Our partnerships team will get in touch.</p>
-        <div class="row wrap" style="justify-content:center">
-          <a class="btn btn-dark" href="index.html">Back to home</a>
-          <a class="btn btn-soft" href="map.html">Open the map</a>
-        </div>
+          <label class="field"><span data-t="fdist">Район</span><select name="district"><option value="Шайхантахур" data-t="d0">Шайхантахур</option><option value="Юнусабад" data-t="d1">Юнусабад</option><option value="Мирзо-Улугбек" data-t="d2">Мирзо-Улугбек</option><option value="Чиланзар" data-t="d3">Чиланзар</option><option value="Яккасарай" data-t="d4">Яккасарай</option><option value="Сергели" data-t="d5">Сергели</option><option value="Другой" data-t="d6">Другой</option></select></label>
+          <div class="field" role="radiogroup" aria-label="Сколько зарядок" data-t-aria="fsize"><span data-t="fsize">Сколько зарядок</span><div class="chips" data-one><button type="button" class="chip" role="radio" aria-checked="true" data-size="1–5" translate="no">1–5</button><button type="button" class="chip" role="radio" aria-checked="false" data-size="6–20" translate="no">6–20</button><button type="button" class="chip" role="radio" aria-checked="false" data-size="20+" translate="no">20+</button></div></div>
+          <div class="field" role="group" aria-label="Какие" data-t-aria="ftypes"><span data-t="ftypes">Какие</span><div class="chips" data-many><button type="button" class="chip" aria-pressed="false" data-type="DC" data-t="ty1">Быстрые, DC</button><button type="button" class="chip" aria-pressed="false" data-type="AC" data-t="ty2">Обычные, AC</button><button type="button" class="chip" aria-pressed="false" data-type="GB/T" translate="no">GB/T</button><button type="button" class="chip" aria-pressed="false" data-type="CCS2" translate="no">CCS2</button><button type="button" class="chip" aria-pressed="false" data-type="Type 2" translate="no">Type 2</button></div></div>
+          <label class="field"><span data-t="fmsg">Комментарий</span><textarea name="message" rows="3" maxlength="400"></textarea></label>
+          <input name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" hidden>
+          <p class="form-err" role="alert"></p>
+          <button class="btn" type="submit" data-t="send">Отправить заявку</button>
+          <p class="agree"><span data-t="agree">Отправляя заявку, вы соглашаетесь с</span> <a href="privacy.html" data-t="policy">политикой</a></p>
+        </form>
+        <div class="panel sent" tabindex="-1" hidden><h2 data-t="okh">Заявка отправлена</h2><p class="lead" data-t="okp">Мы позвоним по номеру, который вы оставили.</p><a class="btn soft" href="map.html" data-t="tomap">Смотреть карту</a></div>
       </div>
     </section>
-  </main>
 
-  <script src="js/data.js?v=6"></script>
-  <script src="js/app.js?v=19"></script>
-  <script src="js/pages/partner.js?v=7"></script>
+    <section class="offer" id="cafe" role="tabpanel" aria-labelledby="tab-cafe" hidden>
+      <div class="gains">
+        <div><h2 data-t="kh">Водитель ждёт рядом с вами</h2></div>
+        <div><h3 data-t="k1">Гости, у которых есть время</h3><p class="text" data-t="k1p">Пока машина заряжается, водителю нужно где-то посидеть. Приложение подскажет ваше кафе.</p></div>
+        <div><h3 data-t="k2">Угощение решаете вы</h3><p class="text" data-t="k2p">Кофе, круассан или скидка. Водитель получает купон за зарядки и приходит к вам.</p></div>
+        <div><h3 data-t="k3">Без новой кассы</h3><p class="text" data-t="k3p">Кассир сканирует код телефоном или вводит 9 цифр. Один купон срабатывает один раз.</p></div>
+        <a class="btn soft" href="mobile/cashier.html" style="justify-self:start" data-t="till">Посмотреть страницу кассира</a>
+      </div>
+      <div>
+        <form class="panel" data-kind="cafe" novalidate>
+          <label class="field"><span data-t="fcafe">Название кафе</span><input name="company" type="text" required maxlength="60" autocomplete="organization"><small class="err" data-t="need">Заполните это поле</small></label>
+          <div class="two">
+            <label class="field"><span data-t="fname">Ваше имя</span><input name="name" type="text" required maxlength="60" autocomplete="name"><small class="err" data-t="need">Заполните это поле</small></label>
+            <label class="field"><span data-t="fphone">Телефон</span><input name="phone" type="tel" inputmode="tel" required maxlength="25" placeholder="+998" autocomplete="tel"><small class="err" data-t="needphone">Нужен номер целиком</small></label>
+          </div>
+          <label class="field"><span data-t="fdist">Район</span><select name="district"><option value="Шайхантахур" data-t="d0">Шайхантахур</option><option value="Юнусабад" data-t="d1">Юнусабад</option><option value="Мирзо-Улугбек" data-t="d2">Мирзо-Улугбек</option><option value="Чиланзар" data-t="d3">Чиланзар</option><option value="Яккасарай" data-t="d4">Яккасарай</option><option value="Сергели" data-t="d5">Сергели</option><option value="Другой" data-t="d6">Другой</option></select></label>
+          <label class="field"><span data-t="fgift">Что готовы предложить</span><input name="gift" type="text" maxlength="80" placeholder="Например, кофе за 3 зарядки" data-t-ph="fgiftp"></label>
+          <label class="field"><span data-t="fmsg">Комментарий</span><textarea name="message" rows="3" maxlength="400"></textarea></label>
+          <input name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" hidden>
+          <p class="form-err" role="alert"></p>
+          <button class="btn" type="submit" data-t="send">Отправить заявку</button>
+          <p class="agree"><span data-t="agree">Отправляя заявку, вы соглашаетесь с</span> <a href="privacy.html" data-t="policy">политикой</a></p>
+        </form>
+        <div class="panel sent" tabindex="-1" hidden><h2 data-t="okh">Заявка отправлена</h2><p class="lead" data-t="okp">Мы позвоним по номеру, который вы оставили.</p><a class="btn soft" href="bonus.html" data-t="tobonus">Смотреть бонусы</a></div>
+      </div>
+    </section>
+    <div class="end" style="margin-top:0"></div>
+  </div></main>
+
+  <script>SITE.footer()</script>
+  <script>
+    SITE.words({
+      uz: {
+        title: "Hamkorlarga",
+        h1: "Kosmic bilan ishlab toping",
+        t1: "Menda stansiya bor",
+        t1p: "Xarita, toʻlov va bronga ulaymiz",
+        t2: "Menda kafe bor",
+        t2p: "Avtomobil quvvatlanayotganda haydovchilarni olib kelamiz",
+        sh: "Stansiyangizni koʻrishadi",
+        s1: "Haydovchilar sizni topadi",
+        s1p: "Stansiyani ulagichlaringizga mos avtomobili bor har bir haydovchi koʻradi.",
+        s2: "Toʻlov allaqachon tayyor",
+        s2p: "Haydovchi ilova hamyonidan toʻlaydi: Payme, Click, Apple Pay yoki karta.",
+        s3: "Hisobotlar va bildirishnomalar",
+        s3p: "Seanslar va daromadni koʻring, haydovchi muammo haqida xabar berganda birinchi boʻlib biling.",
+        codes: "Stansiyalar uchun QR kodlar",
+        kh: "Haydovchi yoningizda kutmoqda",
+        k1: "Vaqti bor mehmonlar",
+        k1p: "Avtomobil quvvatlanayotganda haydovchi biror joyda oʻtirishi kerak. Ilova kafengizni tavsiya qiladi.",
+        k2: "Taomni oʻzingiz tanlaysiz",
+        k2p: "Qahva, kruassan yoki chegirma. Haydovchi quvvatlashlar uchun kupon oladi va sizga keladi.",
+        k3: "Yangi kassasiz",
+        k3p: "Kassir kodni telefonda skanerlaydi yoki 9 raqamni kiritadi. Bitta kupon bir marta ishlaydi.",
+        till: "Kassir sahifasini koʻrish",
+        fcomp: "Kompaniya",
+        fcafe: "Kafe nomi",
+        fname: "Ismingiz",
+        fphone: "Telefon",
+        fdist: "Tuman",
+        fsize: "Nechta stansiya",
+        ftypes: "Qanday",
+        ty1: "Tez, DC",
+        ty2: "Oddiy, AC",
+        fgift: "Nima taklif qilasiz",
+        fgiftp: "Masalan, 3 ta quvvatlash uchun qahva",
+        fmsg: "Izoh",
+        need: "Bu maydonni toʻldiring",
+        needphone: "Raqamni toʻliq kiriting",
+        send: "Ariza yuborish",
+        agree: "Ariza yuborib, quyidagiga rozilik bildirasiz:",
+        policy: "maxfiylik siyosati",
+        okh: "Ariza yuborildi",
+        okp: "Siz qoldirgan raqamga qoʻngʻiroq qilamiz.",
+        tomap: "Xaritani koʻrish",
+        tobonus: "Bonuslarni koʻrish",
+        d0: "Shayxontohur",
+        d1: "Yunusobod",
+        d2: "Mirzo Ulugʻbek",
+        d3: "Chilonzor",
+        d4: "Yakkasaroy",
+        d5: "Sergeli",
+        d6: "Boshqa",
+        sending: "Yuborilmoqda",
+        e_many: "Arizalar juda koʻp. Bir soatdan keyin urinib koʻring.",
+        e_fail: "Ariza yuborilmadi. Internetni tekshirib, qayta urinib koʻring.",
+        e_off: "Arizalar hali ochilmagan. Hech narsa yuborilmadi."
+      },
+      en: {
+        title: "For partners",
+        h1: "Earn with Kosmic",
+        t1: "I have a station",
+        t1p: "We connect it to the map, payments and booking",
+        t2: "I have a café",
+        t2p: "We bring drivers while the car is charging",
+        sh: "Your station gets seen",
+        s1: "Drivers find you",
+        s1p: "Everyone whose car fits your connectors sees the station.",
+        s2: "Payments built in",
+        s2p: "The driver pays from the app's wallet: Payme, Click, Apple Pay or a card.",
+        s3: "Reports and alerts",
+        s3p: "See sessions and earnings, and hear first when a driver reports a problem.",
+        codes: "QR codes for stations",
+        kh: "The driver is waiting next door",
+        k1: "Guests with time to spare",
+        k1p: "While the car is charging, the driver needs a place to sit. The app suggests your café.",
+        k2: "You choose the treat",
+        k2p: "A coffee, a croissant or a discount. The driver gets a coupon for charging and comes to you.",
+        k3: "No new till",
+        k3p: "The cashier scans the code with a phone or types 9 digits. Each coupon works once.",
+        till: "See the cashier's page",
+        fcomp: "Company",
+        fcafe: "Name of the café",
+        fname: "Your name",
+        fphone: "Phone",
+        fdist: "District",
+        fsize: "How many chargers",
+        ftypes: "Which ones",
+        ty1: "Fast, DC",
+        ty2: "Regular, AC",
+        fgift: "What can you offer",
+        fgiftp: "For example, a coffee for 3 charges",
+        fmsg: "Comment",
+        need: "Fill in this field",
+        needphone: "We need the full number",
+        send: "Send request",
+        agree: "By sending the request you agree to the",
+        policy: "privacy policy",
+        okh: "Request sent",
+        okp: "We will call the number you left.",
+        tomap: "See the map",
+        tobonus: "See the rewards",
+        d0: "Shaykhontohur",
+        d1: "Yunusobod",
+        d2: "Mirzo Ulug'bek",
+        d3: "Chilonzor",
+        d4: "Yakkasaroy",
+        d5: "Sergeli",
+        d6: "Other",
+        sending: "Sending",
+        e_many: "Too many requests. Try again in an hour.",
+        e_fail: "The request was not sent. Check your connection and try again.",
+        e_off: "Requests are not open yet. Nothing was sent."
+      }
+    });
+  </script>
+  <script src="js/app.js?v=20"></script>
+  <script src="js/pages/partner.js?v=8"></script>
 </body>
 </html>

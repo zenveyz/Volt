@@ -396,9 +396,9 @@
     if (kind === "site") {
       nav = '<nav class="nav" aria-label="Main">' +
         '<a href="map.html">Map</a>' +
-        '<a href="index.html#how">How it works</a>' +
-        '<a href="index.html#rewards">Rewards</a>' +
-        '<a href="partner.html"' + (active === "partner" ? ' aria-current="page"' : "") + ">For station owners</a></nav>";
+        '<a href="drivers.html">For drivers</a>' +
+        '<a href="bonus.html">Rewards</a>' +
+        '<a href="partner.html"' + (active === "partner" ? ' aria-current="page"' : "") + ">For partners</a></nav>";
       end = '<div class="header-end">' + langSwitch() + '<a class="btn btn-dark sm" href="mobile/">Open the app</a></div>';
     } else {
       var links = [["map", "map.html", "Map"], ["charging", "charging.html", "Charging"], ["account", "account.html", "Wallet &amp; account"]];
@@ -427,7 +427,7 @@
       slot.outerHTML = headerHTML(slot.dataset.header, slot.dataset.active);
     });
     document.querySelectorAll("[data-brand]").forEach(function (el) { el.textContent = CONFIG.brand; });
-    document.title = document.title ? document.title + " · " + CONFIG.brand : CONFIG.brand;
+    if (document.title.indexOf(CONFIG.brand) === -1) document.title = document.title ? document.title + " · " + CONFIG.brand : CONFIG.brand;
     wireLanguage(document);
     wireHistoryBack();
     wireMobileReturn();

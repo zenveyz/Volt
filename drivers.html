@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#12110F">
+  <meta name="description" content="Как забронировать зарядку, оплатить её и узнать, какой разъём подходит вашей машине.">
+  <title>Водителям · Kosmic</title>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Kosmic">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:title" content="Водителям · Kosmic">
+  <meta property="og:description" content="Как забронировать зарядку, оплатить её и узнать, какой разъём подходит вашей машине.">
+  <meta property="og:url" content="https://kosmic.uz/drivers.html">
+  <meta property="og:image" content="https://kosmic.uz/img/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Kosmic">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230A0A0A'/%3E%3Cpath d='M17.5 5 8 18.5h7l-1.5 8.5L23 13.5h-7z' fill='%23FFFFFF'/%3E%3C/svg%3E">
+  <script src="js/site.js?v=2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/site.css?v=2">
+</head>
+<body>
+  <script>SITE.header("drivers")</script>
+
+  <main class="page"><div class="wrap">
+    <section class="split">
+      <div class="copy">
+        <h1 data-t="h1">Всё о зарядке</h1>
+        <p class="lead" data-t="lead">Найдите свободную станцию, забронируйте место и платите из кошелька. Всё в одном приложении.</p>
+        <div class="row"><a class="btn" href="mobile/" data-t="s-open">Открыть приложение</a><a class="btn soft" href="map.html" data-t="tomap">Смотреть карту</a></div>
+      </div>
+      <img class="hero-phone" data-src="img/phone/charge-{theme}-{lang}.webp" width="577" height="1300" alt="Экран зарядки в приложении">
+    </section>
+
+    <section class="part">
+      <h2 data-t="bh">Всё занято? Забронируйте</h2>
+      <p class="lead" data-t="bp">Очереди на месте не будет: следующий свободный разъём достанется вам.</p>
+      <ol class="steps">
+        <li><b data-t="b1">10 000 сум</b><p data-t="b1p">Столько стоит бронь, если все подходящие разъёмы заняты.</p></li>
+        <li><b data-t="b2">15 минут</b><p data-t="b2p">Столько вас ждёт разъём, когда освободится.</p></li>
+        <li><b data-t="b3">Можно отменить</b><p data-t="b3p">Передумали до того, как разъём освободился, и деньги вернутся.</p></li>
+      </ol>
+    </section>
+
+    <section class="part split">
+      <div class="copy">
+        <h2 data-t="ph">Оплата из кошелька</h2>
+        <p class="lead" data-t="pp">Пополните кошелёк один раз. Каждая зарядка спишется сама, когда закончится, и придёт чек.</p>
+      </div>
+      <ul class="pays" translate="no"><li>Payme</li><li>Click</li><li>Apple Pay</li><li>Uzcard</li><li>Humo</li><li>Visa</li><li>Mastercard</li></ul>
+    </section>
+
+    <section class="part">
+      <h2 data-t="ch">Какой разъём у вашей машины?</h2>
+      <p class="lead" data-t="cp">Выберите марку, и мы покажем, что ей обычно подходит.</p>
+      <div class="chips" id="cars" role="radiogroup" aria-label="Марка машины" data-t-aria="brand" translate="no" style="margin-top:24px"><button type="button" class="chip" role="radio" aria-checked="false" data-fit="gbt,type2">BYD</button><button type="button" class="chip" role="radio" aria-checked="false" data-fit="gbt,type2">Zeekr</button><button type="button" class="chip" role="radio" aria-checked="false" data-fit="gbt,type2">Chery</button><button type="button" class="chip" role="radio" aria-checked="false" data-fit="gbt,type2">Changan</button><button type="button" class="chip" role="radio" aria-checked="false" data-fit="gbt,type2">Li Auto</button><button type="button" class="chip" role="radio" aria-checked="false" data-fit="ccs2,type2">Hyundai</button><button type="button" class="chip" role="radio" aria-checked="false" data-fit="ccs2,type2">Kia</button><button type="button" class="chip" role="radio" aria-checked="false" data-fit="ccs2,type2">Tesla</button></div>
+      <div class="conns" id="conns">
+        <div class="conn" data-conn="gbt"><svg viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="30" cy="30" r="25"/><circle cx="21" cy="30" r="5"/><circle cx="39" cy="30" r="5"/><circle cx="30" cy="17" r="2.6"/><circle cx="23" cy="43" r="2.2"/><circle cx="30" cy="45" r="2.6"/><circle cx="37" cy="43" r="2.2"/><circle cx="20" cy="20" r="1.8"/><circle cx="40" cy="20" r="1.8"/></svg><h3 translate="no">GB/T</h3><p data-t="c1">Быстрая зарядка, DC. Большинство машин из Китая.</p><span class="fits" data-t="fits">Подходит</span></div>
+        <div class="conn" data-conn="ccs2"><svg viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M13 6h34a5 5 0 0 1 5 5v8a17 17 0 0 1-9 15 9 9 0 0 1 0 20H17a9 9 0 0 1 0-20A17 17 0 0 1 8 19v-8a5 5 0 0 1 5-5z"/><circle cx="20" cy="44" r="4.6"/><circle cx="40" cy="44" r="4.6"/><circle cx="30" cy="19" r="2.8"/><circle cx="19" cy="18" r="2.8"/><circle cx="41" cy="18" r="2.8"/><circle cx="24" cy="28" r="2.4"/><circle cx="36" cy="28" r="2.4"/><circle cx="24" cy="11" r="1.5"/><circle cx="36" cy="11" r="1.5"/></svg><h3 translate="no">CCS2</h3><p data-t="c2">Быстрая зарядка, DC. Европейские версии Hyundai, Kia и Tesla.</p><span class="fits" data-t="fits">Подходит</span></div>
+        <div class="conn" data-conn="type2"><svg viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M13 9h34a5 5 0 0 1 5 5v14a22 22 0 0 1-44 0V14a5 5 0 0 1 5-5z"/><circle cx="30" cy="28" r="3.4"/><circle cx="17" cy="27" r="3.4"/><circle cx="43" cy="27" r="3.4"/><circle cx="23" cy="39" r="3.2"/><circle cx="37" cy="39" r="3.2"/><circle cx="23" cy="17" r="2"/><circle cx="37" cy="17" r="2"/></svg><h3 translate="no">Type 2</h3><p data-t="c3">Обычная зарядка, AC. Медленнее, удобна на долгой стоянке.</p><span class="fits" data-t="fits">Подходит</span></div>
+        <div class="conn" data-conn="chademo"><svg viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="30" cy="30" r="25"/><circle cx="18" cy="30" r="6"/><circle cx="42" cy="30" r="6"/><circle cx="30" cy="16" r="5"/><circle cx="30" cy="44" r="5"/></svg><h3 translate="no">CHAdeMO</h3><p data-t="c4">Быстрая зарядка, DC. Старые модели из Японии.</p><span class="fits" data-t="fits">Подходит</span></div>
+      </div>
+      <p class="note-line" data-t="cn">У машин из разных стран разъёмы отличаются даже у одной модели. Посмотрите на порт своей машины.</p>
+      <div class="row" style="margin-top:22px"><a class="btn" id="fit-link" href="map.html" data-t="fitmap">Показать на карте</a></div>
+    </section>
+
+    <section class="part">
+      <h2 data-t="qh">Вопросы</h2>
+      <div class="faq">
+        <details><summary data-t="q1">Как начать зарядку?</summary><p class="text" data-t="a1">Подключите кабель к автомобилю, затем отсканируйте QR-код на зарядке или нажмите «Начать зарядку» на странице станции. Зарядка начнётся через несколько секунд, за ней можно следить онлайн.</p></details>
+        <details><summary data-t="q2">Как узнать, что зарядка правда свободна?</summary><p class="text" data-t="a2">Водители одним касанием отмечают, свободна ли зарядка, занята или сломана. У каждой станции видно, когда и сколько водителей её проверяли.</p></details>
+        <details><summary data-t="q3">Что будет, если вовремя не уехать?</summary><p class="text" data-t="a3">После зарядки у вас есть 10 бесплатных минут, чтобы освободить место. Потом каждая минута стоит 5 000 сум. Когда батарея почти полная, приложение предупредит.</p></details>
+        <details><summary data-t="q4">Где мои чеки?</summary><p class="text" data-t="a4">В кошельке, в разделе «История». Чек есть у каждого пополнения, зарядки и брони.</p></details>
+        <details><summary data-t="q5">Что делать, если зарядка сломана?</summary><p class="text" data-t="a5">Откройте станцию и нажмите «Сломана». Другие водители сразу это увидят.</p></details>
+      </div>
+    </section>
+
+    <section class="end">
+      <h2 data-t="eh">Попробуйте прямо сейчас</h2>
+      <p class="lead" data-t="ep">Приложение открывается в браузере, скачивать ничего не нужно.</p>
+      <a class="btn" href="mobile/" data-t="s-open">Открыть приложение</a>
+    </section>
+  </div></main>
+
+  <script>SITE.footer()</script>
+  <script>
+    SITE.words({
+      uz: {
+        title: "Haydovchilarga",
+        h1: "Quvvatlash haqida hammasi",
+        lead: "Boʻsh stansiyani toping, joyni bron qiling va hamyondan toʻlang. Hammasi bitta ilovada.",
+        tomap: "Xaritani koʻrish",
+        bh: "Hammasi bandmi? Bron qiling",
+        bp: "Joyida navbat kutmaysiz: keyingi boʻshagan ulagich sizniki.",
+        b1: "10 000 soʻm",
+        b1p: "Mos ulagichlarning barchasi band boʻlsa, bron shuncha turadi.",
+        b2: "15 daqiqa",
+        b2p: "Ulagich boʻshagach, sizni shuncha kutadi.",
+        b3: "Bekor qilish mumkin",
+        b3p: "Ulagich boʻshashidan oldin fikringizdan qaytsangiz, pul qaytariladi.",
+        ph: "Hamyondan toʻlov",
+        pp: "Hamyonni bir marta toʻldiring. Har bir quvvatlash tugaganda oʻzi yechiladi va chek keladi.",
+        ch: "Avtomobilingizda qaysi ulagich?",
+        cp: "Markani tanlang, unga odatda nima mos kelishini koʻrsatamiz.",
+        brand: "Avtomobil markasi",
+        fits: "Mos keladi",
+        c1: "Tez quvvatlash, DC. Xitoydan kelgan avtomobillarning koʻpchiligi.",
+        c2: "Tez quvvatlash, DC. Hyundai, Kia va Tesla’ning Yevropa versiyalari.",
+        c3: "Oddiy quvvatlash, AC. Sekinroq, uzoq turganda qulay.",
+        c4: "Tez quvvatlash, DC. Yaponiyaning eski modellari.",
+        cn: "Turli mamlakatlardan kelgan bir xil modelda ham ulagich har xil boʻladi. Avtomobilingiz portiga qarang.",
+        fitmap: "Xaritada koʻrsatish",
+        qh: "Savollar",
+        eh: "Hoziroq sinab koʻring",
+        ep: "Ilova brauzerda ochiladi, hech narsa yuklab olish shart emas.",
+        q1: "Quvvatlashni qanday boshlash mumkin?",
+        q2: "Stansiya haqiqatan boʻshligini qanday bilaman?",
+        q3: "Vaqtida ketmasam nima boʻladi?",
+        q4: "Cheklarim qayerda?",
+        q5: "Stansiya buzuq boʻlsa-chi?",
+        a1: "Kabelni avtomobilga ulang, soʻng stansiyadagi QR kodni skanerlang yoki stansiya sahifasida «Quvvatlashni boshlash» tugmasini bosing. Quvvatlash bir necha soniyada boshlanadi, uni jonli kuzatishingiz mumkin.",
+        a2: "Haydovchilar bir bosishda stansiya boʻsh, band yoki buzuqligini tasdiqlaydi. Har bir stansiyada oxirgi marta qachon va nechta haydovchi tekshirgani koʻrinadi.",
+        a3: "Quvvatlash tugagach, joyni boʻshatish uchun 10 daqiqa bepul. Keyin har bir daqiqa 5 000 soʻm. Batareya toʻlay deganda ilova ogohlantiradi.",
+        a4: "Hamyonda, «Tarix» boʻlimida. Har bir toʻldirish, quvvatlash va bronning cheki bor.",
+        a5: "Stansiyani oching va «Buzilgan» tugmasini bosing. Boshqa haydovchilar buni darhol koʻradi."
+      },
+      en: {
+        title: "For drivers",
+        h1: "All about charging",
+        lead: "Find a free station, book a spot and pay from the wallet. All in one app.",
+        tomap: "See the map",
+        bh: "All busy? Book it",
+        bp: "No queue on the spot: the next connector to free up is yours.",
+        b1: "10 000 so'm",
+        b1p: "That is the price of a booking when every connector that fits is busy.",
+        b2: "15 minutes",
+        b2p: "That is how long the connector waits for you once it is free.",
+        b3: "You can cancel",
+        b3p: "Change your mind before the connector frees up and the money comes back.",
+        ph: "Pay from the wallet",
+        pp: "Top up the wallet once. Each charge is paid by itself when it ends, and you get a receipt.",
+        ch: "Which connector does your car have?",
+        cp: "Pick the brand and we show what usually fits it.",
+        brand: "Car brand",
+        fits: "Fits",
+        c1: "Fast charging, DC. Most cars from China.",
+        c2: "Fast charging, DC. European versions of Hyundai, Kia and Tesla.",
+        c3: "Regular charging, AC. Slower, handy while you are parked for long.",
+        c4: "Fast charging, DC. Older models from Japan.",
+        cn: "Cars from different countries have different connectors, even for the same model. Check the port of your own car.",
+        fitmap: "Show on the map",
+        qh: "Questions",
+        eh: "Try it right now",
+        ep: "The app opens in the browser, there is nothing to download.",
+        q1: "How do I start charging?",
+        q2: "How do I know a charger is really free?",
+        q3: "What if I don't leave on time?",
+        q4: "Where are my receipts?",
+        q5: "What if a charger is broken?",
+        a1: "Plug the cable into your car, then scan the QR code on the charger or press Start charging on the station page. Charging starts in a few seconds and you can follow it live.",
+        a2: "Drivers confirm in one tap whether a charger is free, busy or broken. Each station shows when it was last checked and by how many drivers.",
+        a3: "After charging you have 10 free minutes to move the car. Then every minute costs 5 000 so'm. The app warns you when the battery is almost full.",
+        a4: "In the wallet, under History. Every top-up, charge and booking has a receipt.",
+        a5: "Open the station and tap Broken. Other drivers see it straight away."
+      }
+    });
+  </script>
+  <script>
+    /* The chosen brand marks its connectors and sets the filter of the map. */
+    document.getElementById("cars").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-fit]");
+      if (!b) return;
+      var fit = b.dataset.fit.split(",");
+      this.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-checked", String(x === b)); });
+      document.querySelectorAll("#conns .conn").forEach(function (c) { var on = fit.indexOf(c.dataset.conn) !== -1; c.classList.toggle("on", on); c.classList.toggle("dim", !on); });
+      document.getElementById("fit-link").href = "map.html?conn=" + b.dataset.fit;
+    });
+  </script>
+</body>
+</html>
