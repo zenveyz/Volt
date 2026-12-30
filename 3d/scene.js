@@ -2,10 +2,8 @@
    page.js moves it with the scroll: scene.set({...}) takes one frame's state, scene.render() draws it.
    Car: "Tesla Roadster 2020" by metarex.4d, CC BY 4.0, https://sketchfab.com/3d-models/tesla-roadster-2020-1fbf29e297bd4a17ac39a00a378441d8
    Changed: badges removed, simplified, repainted, a charging socket added. The credit in the page's footer must stay. */
-import * as THREE from "three";
-import { GLTFLoader } from "./vendor/GLTFLoader.js";
-import { MeshoptDecoder } from "./vendor/meshopt_decoder.module.js";
-import { RoundedBoxGeometry } from "./vendor/RoundedBoxGeometry.js";
+import * as THREE from "./vendor/three.lite.js?v=1";      // only the parts of Three.js used here, in one file (README: how it is made)
+const { GLTFLoader, MeshoptDecoder, RoundedBoxGeometry } = THREE;
 
 export const PAINT = {
   graphite: { color: 0x4b5058, metalness: .7, roughness: .36 },
@@ -76,7 +74,7 @@ function buildStation(accent, trim, weak) {
   const screen = add(new THREE.PlaneGeometry(.4, .6), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }), 0, 1.52, .1925, false);
   add(new RoundedBoxGeometry(.4, .012, .01, 3, .004), accent, 0, 1.12, .193, false);
   const logo = canvasTexture(512, 128, (x) => { x.fillStyle = "#e9e9ec"; x.font = "800 92px " + FONT; x.textAlign = "center"; x.fillText("kosmic", 256, 92); });
-  logo.paint();
+  logo.paint(); g.userData.logo = logo;
   add(new THREE.PlaneGeometry(.3, .075), new THREE.MeshBasicMaterial({ map: logo, transparent: true }), 0, .52, .1925, false);
   add(new RoundedBoxGeometry(.05, .3, .2, 4, .02), trim, -.345, 1.02, .02);                       // holds the plug on the side
   add(new THREE.CylinderGeometry(.035, .04, .06, 24).rotateZ(Math.PI / 2), trim, -.345, .55, .02);  // the cable comes out here
@@ -97,12 +95,7 @@ function buildPlug(accent, weak) {
   return g;
 }
 
-// Built-in graphics cards (most laptops draw the browser with one, even next to a big card) get a lighter picture.
-export function weakCard() {
-  const g = document.createElement("canvas").getContext("webgl"); if (!g) return true; const e = g.getExtension("WEBGL_debug_renderer_info"), n = e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : ""; const x = g.getExtension("WEBGL_lose_context"); if (x) x.loseContext();
-  return /Intel|UHD|Iris|Radeon\(TM\) (Graphics|Vega|[4-8]\d0M)|Vega \d|SwiftShader|Basic Render|llvmpipe|Mali|Adreno \(TM\) [3-6]\d\d|PowerVR/i.test(n) && !/Radeon RX|Arc\(TM\) [AB]\d/i.test(n);
-}
-export async function createScene(canvas, { model, phone = false, weak = false, onProgress }) {
+export async function createScene(canvas, { phone = false, weak = false }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false;   // shadows are redrawn only when something moves
@@ -136,9 +129,10 @@ export async function createScene(canvas, { model, phone = false, weak = false, 
   const wheels = [], lamps = [], tails = [], mats = new Set();
   let port = null, portGlow = null, battery = null, ready = false;
   const goal = { color: new THREE.Color(), metalness: 0, roughness: 0 };
-  async function loadCar() {
+  // file: the model's bytes (a promise). rest(): waits for a moment when nothing on the page moves, for the heavy part.
+  async function loadCar(file, rest) {
     const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
-    const gltf = await loader.loadAsync(model, (e) => onProgress && e.total && onProgress(e.loaded / e.total)), inner = gltf.scene;
+    const gltf = await loader.parseAsync(await file, ""), inner = gltf.scene;
     const dark = new THREE.MeshStandardMaterial({ color: 0x050608, roughness: .05, transparent: true, opacity: .86 });
     const clear = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .02, transparent: true, opacity: .18, depthWrite: false });
     const seats = new THREE.MeshStandardMaterial({ color: 0x24262b, roughness: .8 }), caliper = new THREE.MeshStandardMaterial({ color: 0x8aa6e0, metalness: .4, roughness: .35 }), painted = [];
@@ -177,15 +171,16 @@ export async function createScene(canvas, { model, phone = false, weak = false, 
     battery.userData = { full, empty, cells: [] };
     for (let r = 0; r < 12; r++) for (const x of [-.35, .35]) { const m = new THREE.Mesh(cell, empty); m.position.set(x, 0, -1.2 + r * .215); m.renderOrder = 2; battery.add(m); battery.userData.cells.push(m); }
     battery.visible = false; car.add(battery);
-    theme(current); await warm(); ready = true; moved = "";
+    theme(current); await rest(); busy = true; await warm(); ready = true; moved = "";
   }
 
   // Everything the graphics card has to prepare (the solid car, the see-through car, the textures) is prepared here,
   // one pixel at a time and before the car is shown. Otherwise the page freezes for a second in the middle of the scroll.
+  let busy = false;
   async function warm() {
     const all = []; scene.traverse((o) => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; all.push(o); } });
     car.visible = true;
-    for (const x of [0, 1]) { see(x); await renderer.compileAsync(scene, camera).catch(() => {}); renderer.shadowMap.needsUpdate = true; renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, camera); renderer.setScissorTest(false); await new Promise((r) => setTimeout(r, 30)); }
+    for (const x of [0, 1]) { see(x); await renderer.compileAsync(scene, camera).catch(() => {}); renderer.shadowMap.needsUpdate = true; renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); renderer.render(scene, camera); renderer.setScissorTest(false); car.visible = false; renderer.render(scene, camera); car.visible = true; await new Promise((r) => setTimeout(r, 30)); }
     see(0); car.visible = false; all.forEach((o) => { o.frustumCulled = true; });
   }
   // 0: a normal car, 1: the body is glass and the battery inside is visible.
@@ -266,5 +261,6 @@ export async function createScene(canvas, { model, phone = false, weak = false, 
   }
   function project(what) { const p = what === "plug" ? plug.position.clone() : station.userData.screen.getWorldPosition(V(0, 0, 0)); p.project(camera); return [(p.x + 1) / 2 * size.w, (1 - p.y) / 2 * size.h]; }
   theme("dark"); setPaint("graphite", true);
-  return { renderer, scene, camera, key, loadCar, theme, setPaint, paintStep, set, view, resize, hit, project, setLabels: (l) => { labels = l; shown = ""; }, cost, render: () => renderer.render(scene, camera), get ready() { return ready; } };
+  return { renderer, scene, camera, key, loadCar, theme, setPaint, paintStep, set, view, resize, hit, project, setLabels: (l) => { labels = l; shown = ""; moved = ""; }, letters: () => { station.userData.logo.paint(); shown = ""; moved = ""; },
+    prepare: () => renderer.compileAsync(scene, camera).catch(() => {}), get busy() { return busy; }, free() { busy = false; }, cost, render: () => renderer.render(scene, camera), get ready() { return ready; } };
 }

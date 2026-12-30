@@ -14,13 +14,18 @@
       var t = null; try { t = JSON.parse(localStorage.getItem("evweb:theme")); } catch (e) { /* keep the device's */ }
       if (t !== "light" && t !== "dark") t = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
       document.documentElement.setAttribute("data-theme", t);
+      /* The first picture, asked for before the styles and scripts have arrived. */
+      var l = document.createElement("link"); l.rel = "preload"; l.as = "image"; l.href = "img/" + (innerWidth <= innerHeight ? "tall/" : "") + "station-" + t + ".webp"; l.setAttribute("fetchpriority", "high"); document.head.appendChild(l);
     })();
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="page.css?v=4">
-  <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="page.css?v=5">
+  <!-- Everything is asked for at once: the page first, the 3D right behind it. -->
+  <link rel="modulepreload" href="page.js?v=6" fetchpriority="high">
+  <link rel="modulepreload" href="scene.js?v=6" fetchpriority="low">
+  <link rel="modulepreload" href="vendor/three.lite.js?v=1" fetchpriority="low">
 </head>
 <body>
   <header class="top">
@@ -40,8 +45,8 @@
   <!-- The scene stays behind the text while the page scrolls over it. -->
   <div class="stage" aria-hidden="true">
     <div class="word loud" id="word">kosmic</div>
+    <img id="poster" alt="">
     <canvas id="scene"></canvas>
-    <img id="poster" alt="" hidden>
     <div class="tip" id="tip"></div>
   </div>
 
@@ -67,6 +72,6 @@
     <span data-t="demo"></span>
     <span class="credit"><span data-t="model"></span> <a href="https://sketchfab.com/3d-models/tesla-roadster-2020-1fbf29e297bd4a17ac39a00a378441d8" target="_blank" rel="noopener">Tesla Roadster 2020</a>, <a href="https://sketchfab.com/metarex.4d" target="_blank" rel="noopener">metarex.4d</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, <span data-t="changed"></span></span>
   </footer>
-  <script type="module" src="page.js?v=5"></script>
+  <script type="module" src="page.js?v=6"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 /* The trial 3D home page: scroll moves the story, the pointer turns the station.
+   The text and pictures come first and the 3D takes over from the pictures as soon as it has loaded.
    The page works without the 3D too: with motion switched off, data saver or an old phone it shows pictures instead. */
-import { createScene, weakCard, PAINT } from "./scene.js?v=5";
 
 const $ = (id) => document.getElementById(id), root = document.documentElement;
 const store = { get: (k) => { try { return JSON.parse(localStorage.getItem("evweb:" + k)); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem("evweb:" + k, JSON.stringify(v)); } catch (e) { /* private window */ } } };
@@ -37,13 +37,13 @@ $("langs").addEventListener("click", (e) => { const b = e.target.closest("[data-
 
 /* ---------- Theme and paint: each theme has its own car until the visitor picks a colour ---------- */
 const AUTO = { dark: "white", light: "graphite" };
-let picked = null;
+let picked = null, shown = null;                                    // shown: the picture standing in for the 3D
 const HEX = { graphite: "#4B5058", white: "#F1F2F4", blue: "#4F70BD", green: "#1F4A3A", sand: "#B9A88C" };
-$("paints").innerHTML = Object.keys(PAINT).map((p) => `<button type="button" role="radio" data-paint="${p}" style="--c:${HEX[p]}"><i></i></button>`).join("");
+$("paints").innerHTML = Object.keys(HEX).map((p) => `<button type="button" role="radio" data-paint="${p}" style="--c:${HEX[p]}"><i></i></button>`).join("");
 function look(now) {
   root.dataset.theme = theme; document.querySelector('meta[name="theme-color"]').content = theme === "dark" ? "#12110F" : "#F1F2F4";
   const p = picked || AUTO[theme]; $("paints").querySelectorAll("button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.paint === p)));
-  if (S) { S.theme(theme); S.setPaint(p, now); } dirty = true; shots();
+  if (S) { S.theme(theme); S.setPaint(p, now); } dirty = true; shots(); shown = null;
 }
 $("theme").addEventListener("click", () => { theme = theme === "dark" ? "light" : "dark"; store.set("theme", theme); look(); });
 $("paints").addEventListener("click", (e) => { const b = e.target.closest("[data-paint]"); if (b) { picked = b.dataset.paint; look(); } });
@@ -107,12 +107,21 @@ function text(P) {
 
 /* ---------- Pictures instead of 3D ---------- */
 const NAMES = ["station", "arrive", "plug", "charge", "ready"];
-let still = false;
+const nearest = (P) => P < .62 ? 0 : P < 1.95 ? 1 : P < 3.02 ? 2 : P < 3.95 ? 3 : 4;
+// While the 3D (or only the car) is on its way, a picture of the same moment stands in its place.
+function picture(P) {
+  const real = S && (S.ready || P < .5), e = $("poster"), want = real || performance.now() - began < 700 && P < .5 ? "" : `img/${tall ? "tall/" : ""}${NAMES[nearest(P)]}-${theme}.webp`;
+  if (S) root.classList.toggle("ready", !!real && drawn); if (want === shown) return; shown = want;
+  if (!want) { e.classList.remove("on"); return; }
+  if (e.getAttribute("src") === want) { if (e.complete) e.classList.add("on"); return; }
+  e.classList.remove("on"); e.onload = () => { if (shown === want) { e.classList.add("on"); seen = true; } }; e.src = want;
+}
+let still = false, seen = false, drawn = false; const began = performance.now();
 function shots() { if (still) acts.forEach((a, i) => { a.querySelector(".shot").src = `img/${NAMES[i]}-${theme}.webp`; }); }
 function goStill() {
   if (still) return; still = true; root.classList.remove("live"); root.classList.add("still");
   acts.forEach((a, i) => { const m = new Image(1200, 675); m.className = "shot"; m.alt = ""; m.loading = i ? "lazy" : "eager"; a.append(m); });
-  copies.forEach((c) => { c.removeAttribute("style"); c.inert = false; }); $("pct").textContent = 80; $("paints").style.display = "none"; shots();
+  copies.forEach((c) => { c.removeAttribute("style"); c.inert = false; }); $("pct").textContent = 80; $("paints").style.display = "none"; $("poster").classList.remove("on"); shots();
 }
 
 /* ---------- 3D ---------- */
@@ -121,7 +130,7 @@ let pos = null, speed = 0, view = null, yaw = 0, yawTo = 0, wiggle = 0, awake = 
 /* Smoothness. An even rhythm matters more than a high frame rate: a frame every 12 ms, always, looks better than 6, 24, 12, 6.
    So the page measures this graphics card once, picks the sharpness it can keep up with, and then draws every 1st, 2nd or 3rd
    refresh of the screen. When everything has come to rest, one last frame is drawn in full sharpness. */
-let weak = false, ratio = 1, every = 1, tick = 0, beat = 16.7, sharp = false, idle = false, gaps = [], late = 0; const beats = [];
+let weak = false, ratio = 1, every = 1, tick = 0, beat = 16.7, sharp = false, idle = false, gaps = [], late = 0, loaded = 0; const beats = [];
 const best = () => Math.min(devicePixelRatio || 1, phone ? 1.75 : 2, Math.sqrt((phone ? 1.4e6 : 4.2e6) / (W * H)));
 /* Two measurements: the close-up and the see-through car are about twice as heavy as the other scenes, so each kind gets
    its own sharpness and the light scenes are not blurred because of the heavy ones. */
@@ -148,6 +157,12 @@ function lean(v) {
   const d = v.cam.map((c, i) => c - v.at[i]), a = -mx * LEAN.x, x = d[0] * Math.cos(a) + d[2] * Math.sin(a), z = d[2] * Math.cos(a) - d[0] * Math.sin(a), flat = Math.hypot(x, z), r = Math.hypot(flat, d[1]), up = clamp(Math.atan2(d[1], flat) + my * LEAN.y, .02, 1.5), k = r * Math.cos(up) / flat;
   return { ...v, cam: [v.at[0] + x * k, v.at[1] + r * Math.sin(up), v.at[2] + z * k] };
 }
+const percent = (x) => { x = String(Math.round(x)); if ($("pct").textContent !== x) $("pct").textContent = x; };
+function draw(P, rise = 1) {
+  view = lean((tall ? narrow : wide)(P));
+  const aspect = W / H, grow = tall ? Math.max(.5 / aspect, clamp(aspect / .47, 1, 1.35)) : Math.max(1, 1.78 / aspect); let fov = view.fov; if (grow > 1) fov = 2 * Math.atan(Math.tan(fov * Math.PI / 360) * grow) * 180 / Math.PI;   // short or narrow screens see a little more of the scene
+  percent(S.set({ t: view.t, xray: clamp(view.xray), yaw, wiggle, awake: awake && P < .9, rise })); S.view({ ...view, fov }); S.render(); if (!drawn) { drawn = true; dirty = true; }
+}
 function frame(now) {
   if (still) return; requestAnimationFrame(frame);
   // The screen's own rhythm (60, 120 or 165 times a second), measured only while nothing is being drawn: a busy card would falsify it.
@@ -158,25 +173,25 @@ function frame(now) {
   const goal = position(); if (pos === null) { pos = goal; speed = 0; }
   const w0 = 5.2, x = pos - goal, tmp = (speed + w0 * x) * dt, e = Math.exp(-w0 * dt); speed = (speed - w0 * tmp) * e; pos = goal + (x + tmp) * e; speed = clamp(speed, -3, 3);
   let moving = Math.abs(pos - goal) > .00008 || Math.abs(speed) > .0005; if (!moving) { pos = goal; speed = 0; }
-  const P = pos, k = 1 - Math.pow(.004, dt), rise = smooth(clamp((now - born - 450) / 1300)); enter = smooth(clamp((now - born - 1100) / 800));
+  const P = pos, k = 1 - Math.pow(.004, dt), rise = smooth(clamp((now - born) / 1200)); enter = smooth(clamp((now - began - 250) / 550));
   const turn = P < 2 ? yawTo * (1 - smooth(clamp(P - 1))) : 0; if (Math.abs(turn - yaw) > .0004) { yaw += (turn - yaw) * k; moving = true; }
   if (Math.abs(toX - mx) + Math.abs(toY - my) > .004) { const l = 1 - Math.pow(.012, dt); mx += (toX - mx) * l; my += (toY - my) * l; moving = true; }
   const w = over === "plug" ? Math.sin(now / 150) : 0; if (Math.abs(w - wiggle) > .002) { wiggle += (w - wiggle) * .2; moving = true; }
-  if (S.paintStep(1 - Math.pow(.006, dt))) moving = true;
+  if (S && S.paintStep(1 - Math.pow(.006, dt))) moving = true;
   quiet = moving ? 0 : quiet + raw;
+  if (S && rise < 1) moving = true;
   idle = !moving && !dirty && enter >= 1 && sharp;
   if (!moving && !dirty && enter >= 1) {
-    if (!sharp && quiet > 160) { sharp = true; S.resize(W, H, finest()); S.render(); }
+    if (S && !S.busy && !sharp && quiet > 160) { sharp = true; S.resize(W, H, finest()); S.render(); }
     return;
   }
-  use(P); dirty = false; if (sharp) { sharp = false; S.resize(W, H, ratio); }
-
-  view = lean((tall ? narrow : wide)(P));
-  const aspect = W / H, grow = tall ? Math.max(.5 / aspect, clamp(aspect / .47, 1, 1.35)) : Math.max(1, 1.78 / aspect); let fov = view.fov; if (grow > 1) fov = 2 * Math.atan(Math.tan(fov * Math.PI / 360) * grow) * 180 / Math.PI;   // short or narrow screens see a little more of the scene
-  const pct = S.set({ t: view.t, xray: clamp(view.xray), yaw, wiggle, awake: awake && P < .9, rise }); S.view({ ...view, fov }); S.render(); if ($("pct").textContent !== String(pct)) $("pct").textContent = pct;
-  text(P); const n = $("word"); n.style.opacity = 1 - clamp(P / .8); n.style.transform = `translate3d(${-P * 9}vw, 0, 0)`; n.classList.toggle("loud", rise < .35); tip(P);
+  dirty = false; text(P); picture(P); const n = $("word"); n.style.opacity = 1 - clamp(P / .8); n.style.transform = `translate3d(${-P * 9}vw, 0, 0)`; n.classList.toggle("loud", now - began < 450 && P < .3);
+  if (!S) { percent(30 + 50 * clamp(((tall ? narrow : wide)(P).t - .75) / .25)); if (now - began < 1500) dirty = true; return; }
+  if (S.busy) { dirty = true; return; }                                          // the car is being prepared: the last picture stays for a moment
+  use(P); if (sharp) { sharp = false; S.resize(W, H, ratio); }
+  draw(P, rise); tip(P);
   // Still late, for example on battery? Draw fewer pixels, then fewer frames, and in the end show pictures.
-  if (now - born > 3000 && S.ready && moving && raw < 400) { gaps.push(raw); if (gaps.length === 40) { const g = gaps.sort((x, y) => x - y), slow = g[30] > beat * every * 1.45; gaps = []; if (!slow) late = Math.max(0, late - 1); else if (++late > 1) { late = 0; if (ratio > .82) { cut *= .86; use(P); } else if (beat * (every + 1) < 34) every++; else if (g[20] > 75) goStill(); } } }
+  if (loaded && now - loaded > 1500 && moving && raw < 400) { gaps.push(raw); if (gaps.length === 40) { const g = gaps.sort((x, y) => x - y), slow = g[30] > beat * every * 1.45; gaps = []; if (!slow) late = Math.max(0, late - 1); else if (++late > 1) { late = 0; if (ratio > .82) { cut *= .86; use(P); } else if (beat * (every + 1) < 34) every++; else if (g[20] > 75) goStill(); } } }
 }
 function tip(P) {
   const e = $("tip"), show = S && P < .9 && over === "plug"; e.classList.toggle("on", !!show); if (!show) return;
@@ -194,22 +209,25 @@ addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse") { pointe
 document.documentElement.addEventListener("pointerleave", () => { toX = toY = 0; });      // back to the middle when the pointer leaves the page
 addEventListener("resize", resize);
 
-words(); look(true); measure(); text(position());
+// Built-in graphics cards (most laptops draw the browser with one, even next to a big card) get a lighter picture.
+function weakCard() {
+  const g = document.createElement("canvas").getContext("webgl"); if (!g) return true; const e = g.getExtension("WEBGL_debug_renderer_info"), n = e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : ""; const x = g.getExtension("WEBGL_lose_context"); if (x) x.loseContext();
+  return /Intel|UHD|Iris|Radeon\(TM\) (Graphics|Vega|[4-8]\d0M)|Vega \d|SwiftShader|Basic Render|llvmpipe|Mali|Adreno \(TM\) [3-6]\d\d|PowerVR/i.test(n) && !/Radeon RX|Arc\(TM\) [AB]\d/i.test(n);
+}
+async function start3D() {
+  weak = weakCard(); const line = navigator.connection || {}, small = phone || weak || line.downlink < 4 || /2g|3g/.test(line.effectiveType || "");
+  const file = fetch(small ? "models/car-phone.glb" : "models/car-desk.glb").then((r) => { if (!r.ok) throw new Error("model " + r.status); return r.arrayBuffer(); }); file.catch(() => {});   // on its way together with the code, not after it
+  const rhythm = new Promise((done) => { const g = []; let l = 0; const f = (n) => { if (l) g.push(n - l); l = n; if (g.length < 14) requestAnimationFrame(f); else done(clamp(g.sort((x, y) => x - y)[4], 4, 17.5)); }; requestAnimationFrame(f); setTimeout(() => done(16.7), 600); });
+  const { createScene } = await import("./scene.js?v=6"); beat = await rhythm; if (still) return;
+  const scene = await createScene($("scene"), { phone, weak }); scene.setLabels(T[lang]); scene.theme(theme); scene.setPaint(picked || AUTO[theme], true); scene.resize(W, H, ratio); scene.view((tall ? narrow : wide)(0)); scene.set({ t: 0 }); await scene.prepare(); if (still) return;
+  $("scene").addEventListener("webglcontextlost", goStill); S = scene; look(true); born = performance.now() - (seen ? 1e4 : 0); dirty = true;    // the station rises, unless its picture is already there
+  document.fonts.ready.then(() => document.fonts.load("800 92px Manrope", "kosmic")).then(() => { S.letters(); dirty = true; });
+  const rest = () => new Promise((r) => { const t = performance.now(); (function look() { if (quiet > 180 && enter >= 1 || performance.now() - t > 2500) r(); else setTimeout(look, 60); })(); });
+  await S.loadCar(file, rest); tune(); draw(pos || 0); S.free(); loaded = performance.now(); dirty = true;
+}
+words(); look(true); root.classList.add("live"); resize();
 if (calm || saver || !window.WebGL2RenderingContext) goStill();
-else (async () => {
-  try {
-    await Promise.race([Promise.all([600, 700, 800].map((w) => document.fonts.load(w + " 40px Manrope", "kosmic Свободно 0%"))), new Promise((r) => setTimeout(r, 2500))]);
-    beat = await new Promise((done) => { const g = []; let l = 0; const f = (n) => { if (l) g.push(n - l); l = n; if (g.length < 14) requestAnimationFrame(f); else done(clamp(g.sort((x, y) => x - y)[4], 4, 17.5)); }; requestAnimationFrame(f); setTimeout(() => done(16.7), 600); });
-    weak = weakCard(); S = await createScene($("scene"), { model: phone || weak ? "models/car-phone.glb" : "models/car-desk.glb", phone, weak }); S.setLabels(T[lang]); look(true); resize();
-    $("scene").addEventListener("webglcontextlost", goStill);
-    // The name stands alone while the car gets ready behind it, so nothing heavy is left for the scroll.
-    // On a slow connection the story starts anyway, and the car joins when it has arrived.
-    const wait = (ms) => new Promise((r) => setTimeout(r, ms)), car = S.loadCar().then(() => { tune(); dirty = true; });
-    car.catch((e) => { console.error(e); goStill(); });
-    await Promise.race([car, wait(2400)]);
-    if (still) return; measure(); born = last = performance.now(); root.classList.add("ready", "live"); requestAnimationFrame(frame);
-  } catch (e) { console.error(e); goStill(); }
-})();
-if (location.hostname === "localhost") window.__k = {      // for checking the page: __k.at(2.7) jumps to a moment of the story
+else { last = performance.now(); requestAnimationFrame(frame); start3D().catch((e) => { console.error(e); goStill(); }); }
+if (/^(localhost|127\.)/.test(location.hostname)) window.__k = {      // for checking the page: __k.at(2.7) jumps to a moment of the story
   at: (p) => { const i = Math.min(LAST, Math.floor(p)); measure(); scrollTo(0, Math.round(tops[i] + (tops[i + 1] - tops[i]) * (p - i))); pos = null; dirty = true; }, get P() { return pos === null ? position() : pos; }, get S() { return S; }, get state() { return { still, ratio, every, beat, weak, plans, cur: view, ready: S && S.ready }; }
 };

@@ -215,7 +215,10 @@ Until it is connected the forms say that nothing is sent. To switch it on:
 
 `3d/index.html` is a trial of a new home page: the station, the car and the cable in 3D, moved by the scroll, with a light and a dark
 theme. Nothing links to it yet. `scene.js` draws the scene, `page.js` holds the texts and the story, `vendor/` is Three.js (MIT).
-With motion switched off, data saver or a slow phone it shows the pictures in `img/` instead.
+The text and the pictures in `img/` show first; the 3D takes over when it has loaded. With motion switched off, data saver or a slow
+phone the pictures stay. After changing the look of the scene, make the pictures again (transparent, `img/` 16:9 and `img/tall/` for phones).
+`vendor/three.lite.js` holds only the parts of Three.js 0.170 that `scene.js` uses. To add a part, name it in `vendor/lite.entry.js` and run
+`npx esbuild 3d/vendor/lite.entry.js --bundle --minify --format=esm --outfile=3d/vendor/three.lite.js` in a folder with `three@0.170`; then raise its `?v=`.
 The car is "Tesla Roadster 2020" by metarex.4d (CC BY 4.0, changed: badges removed, simplified, repainted, socket added).
 The licence asks for the credit in the page's footer, so keep it. The design itself is Tesla's: check the rights before a big launch.
 
