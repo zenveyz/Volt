@@ -211,6 +211,14 @@ Until it is connected the forms say that nothing is sent. To switch it on:
 - `js/privacy.js`: the privacy policy, shown at `privacy.html` and in the app (Profile → Help). Keep it true when the site
   starts to save or send something new, and set `contact` in `js/app.js` so people can reach you. Have a lawyer read it before a real launch.
 
+## Trial 3D home page (`3d/`)
+
+`3d/index.html` is a trial of a new home page: the station, the car and the cable in 3D, moved by the scroll, with a light and a dark
+theme. Nothing links to it yet. `scene.js` draws the scene, `page.js` holds the texts and the story, `vendor/` is Three.js (MIT).
+With motion switched off, data saver or a slow phone it shows the pictures in `img/` instead.
+The car is "Tesla Roadster 2020" by metarex.4d (CC BY 4.0, changed: badges removed, simplified, repainted, socket added).
+The licence asks for the credit in the page's footer, so keep it. The design itself is Tesla's: check the rights before a big launch.
+
 ## What is demo / example
 
 - **Stations** in `data/stations.json` are invented examples at rough district centres. Replace them with real stations you have checked.
