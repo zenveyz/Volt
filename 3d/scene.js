@@ -82,16 +82,16 @@ function statusBar(x, color) {
   x.lineWidth = 1.2; x.globalAlpha = .45; x.beginPath(); x.roundRect(386, 26, 26, 13, 4); x.stroke(); x.fillRect(413.4, 30.3, 1.6, 4.4); x.globalAlpha = 1; x.beginPath(); x.roundRect(388, 28, 18, 9, 2.4); x.fill();
   x.fillStyle = "#000"; x.beginPath(); x.roundRect(157, 14, 126, 37, 18.5); x.fill(); x.fillStyle = "#0d1020"; x.beginPath(); x.arc(265, 32.5, 6.5, 0, 7); x.fill(); x.fillStyle = "#23305c"; x.beginPath(); x.arc(265, 32.5, 2.6, 0, 7); x.fill(); x.restore();
 }
+const rounded = (w, h, r) => { const p = new THREE.Shape(), x = w / 2, y = h / 2; p.moveTo(-x + r, -y); p.lineTo(x - r, -y); p.absarc(x - r, -y + r, r, -Math.PI / 2, 0); p.lineTo(x, y - r); p.absarc(x - r, y - r, r, 0, Math.PI / 2); p.lineTo(-x + r, y); p.absarc(-x + r, y - r, r, Math.PI / 2, Math.PI); p.lineTo(-x, -y + r); p.absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5); return p; };
 function buildPhone() {
   const g = new THREE.Group(), W = .078, H = .1634, D = .00875, e = .0017;
-  const round = (w, h, r) => { const p = new THREE.Shape(), x = w / 2, y = h / 2; p.moveTo(-x + r, -y); p.lineTo(x - r, -y); p.absarc(x - r, -y + r, r, -Math.PI / 2, 0); p.lineTo(x, y - r); p.absarc(x - r, y - r, r, 0, Math.PI / 2); p.lineTo(-x + r, y); p.absarc(-x + r, y - r, r, Math.PI / 2, Math.PI); p.lineTo(-x, -y + r); p.absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5); return p; };
   const metal = new THREE.MeshStandardMaterial({ metalness: 1, roughness: .36 }), black = new THREE.MeshStandardMaterial({ color: 0x030304, roughness: .06, metalness: .1 }), line = new THREE.MeshStandardMaterial({ color: 0x14161c, roughness: .5, metalness: .4 });
   const add = (geo, mat, x = 0, y = 0, z = 0, order = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.renderOrder = order; g.add(m); return m; };
-  add(new THREE.ExtrudeGeometry(round(W - 2 * e, H - 2 * e, .0128 - e), { depth: D - 2 * e, bevelThickness: e, bevelSize: e, bevelSegments: 6, curveSegments: 22 }).translate(0, 0, -D / 2 + e), metal);
-  add(new THREE.ShapeGeometry(round(W - .0024, H - .0024, .0116), 22), black, 0, 0, D / 2 + .00005);
+  add(new THREE.ExtrudeGeometry(rounded(W - 2 * e, H - 2 * e, .0128 - e), { depth: D - 2 * e, bevelThickness: e, bevelSize: e, bevelSegments: 6, curveSegments: 22 }).translate(0, 0, -D / 2 + e), metal);
+  add(new THREE.ShapeGeometry(rounded(W - .0024, H - .0024, .0116), 22), black, 0, 0, D / 2 + .00005);
   for (const [x, y, h] of [[1, .029, .0175], [1, -.021, .02], [-1, .0475, .0076], [-1, .032, .0108], [-1, .0172, .0108]]) add(new RoundedBoxGeometry(.0011, h, .0034, 3, .0005), metal, x * (W / 2 + .0002), y, 0);
   for (const [x, y] of [[1, .062], [-1, .062], [1, -.062], [-1, -.062]]) add(new THREE.BoxGeometry(.0003, .0011, D * .86), line, x * (W / 2), y, 0);      // antenna lines
-  const sw = .0729, sh = sw * PH / PW, glass = new THREE.ShapeGeometry(round(sw, sh, .0103), 22), uv = glass.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / sw + .5, uv.getY(i) / sh + .5);
+  const sw = .0729, sh = sw * PH / PW, glass = new THREE.ShapeGeometry(rounded(sw, sh, .0103), 22), uv = glass.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / sw + .5, uv.getY(i) / sh + .5);
   const face = (order, z, opts) => { const c = document.createElement("canvas"); c.width = PW * PX; c.height = PH * PX; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; const m = add(glass, new THREE.MeshBasicMaterial({ map: t, toneMapped: false, fog: false, ...opts }), 0, 0, z, order); m.userData = { t, x: c.getContext("2d") }; return m; };
   const scan = face(0, D / 2 + .00012), charge = face(0, D / 2 + .00012), k = sw / PW, box = [18, 140, 404, 450];
   const live = canvasTexture(box[2] * PX, box[3] * PX, (x, s) => {
@@ -120,7 +120,8 @@ function buildStation(accent, trim, weak) {
   const add = (geo, mat, x, y, z, shadow = true) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = shadow; g.add(m); return m; };
   add(new RoundedBoxGeometry(.86, .08, .56, 4, .03), trim, 0, .04, 0);
   add(new RoundedBoxGeometry(.66, 1.96, .36, 8, .09), body, 0, 1.06, 0);
-  add(new RoundedBoxGeometry(.54, 1.72, .03, 6, .014), glass, 0, 1.13, .176, false);
+  // The glass lies flat in a soft matt frame. A mirror edge would be thinner than a pixel and flicker as a dashed line in motion.
+  add(new RoundedBoxGeometry(.545, 1.725, .06, 8, .025), body, 0, 1.13, .1605, false); add(new THREE.ShapeGeometry(rounded(.524, 1.704, .014), 10), glass, 0, 1.13, .1912, false);
   const tex = canvasTexture(512, 768, drawScreen); tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
   const screen = add(new THREE.PlaneGeometry(.4, .6), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }), 0, 1.52, .1925, false);
   add(new RoundedBoxGeometry(.4, .012, .01, 3, .004), accent, 0, 1.12, .193, false);
@@ -354,8 +355,8 @@ export async function createScene(canvas, { phone = false, weak = false }) {
     const { w, h } = size; camera.fov = fov; camera.aspect = w / h; camera.position.set(...cam); camera.lookAt(...at);
     camera.setViewOffset(w, h, -shift[0] * w, -shift[1] * h, w, h); camera.updateProjectionMatrix();
   }
-  const size = { w: 1, h: 1 };
-  function resize(w, h, ratio) { size.w = w; size.h = h; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); }
+  const size = { w: 1, h: 1, ratio: 0 };
+  function resize(w, h, ratio) { if (w === size.w && h === size.h && ratio === size.ratio) return; size.ratio = ratio; size.w = w; size.h = h; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); }
   // What is under the pointer (x, y from -1 to 1): "plug", "screen", "station" or null.
   const ray = new THREE.Raycaster();
   function hit(x, y) {

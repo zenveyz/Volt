@@ -181,24 +181,26 @@ let pos = null, speed = 0, view = null, yaw = 0, yawTo = 0, wiggle = 0, awake = 
 /* Smoothness. An even rhythm matters more than a high frame rate: a frame every 12 ms, always, looks better than 6, 24, 12, 6.
    So the page measures this graphics card once, picks the sharpness it can keep up with, and then draws every 1st, 2nd or 3rd
    refresh of the screen. When everything has come to rest, one last frame is drawn in full sharpness. */
-let weak = false, ratio = 1, every = 1, tick = 0, beat = 16.7, sharp = false, idle = false, gaps = [], late = 0; const beats = [];
-const best = () => Math.min(devicePixelRatio || 1, phone ? 1.75 : 2, Math.sqrt((phone ? 1.4e6 : 4.2e6) / (W * H)));
+let weak = false, ratio = 1, every = 1, beat = 16.7, sharp = false, idle = false, gaps = [], late = 0; const beats = [];
+// Up to one and a half times finer than the screen, also in motion: thin seams and reflections flicker otherwise.
+const best = () => Math.min((devicePixelRatio || 1) * 1.5, phone ? 2 : 2.4, Math.sqrt((phone ? 1.8e6 : 6.4e6) / (W * H)));
 /* Two measurements: the close-up and the see-through car are about twice as heavy as the other scenes, so each kind gets
    its own sharpness and the light scenes are not blurred because of the heavy ones. */
 let load = null, plans = [1, 1], cut = 1;                   // load: [fixed ms, ms per unit of sharpness squared] for light and heavy scenes
-const heavy = (P) => P > 1.75 && P < 4.95 || P > 5.9 && P < 6.5 ? 1 : 0;
+const heavy = (P) => P > 2 && P < 4.95 || P > 5.9 && P < 6.5 ? 1 : 0;
 function gauge(P, state) { S.set(state); S.view((tall ? narrow : wide)(P)); const a = S.cost(W, H, .6), b = S.cost(W, H, 1), k = Math.max(.1, (b - a) / (1 - .36)); return [Math.max(0, b - k), k]; }
 function tune() { load = [gauge(1.2, { t: .39 }), gauge(2.6, { t: .745 })]; plan(); }
 function plan() {
-  if (!load) return; const top = best(), spare = weak ? 3 : 1;
-  for (every = Math.max(1, Math.ceil(7.5 / beat)); beat * every < 34; every++) {      // the fastest rhythm that still leaves a sharp enough picture
-    const room = (beat * every - spare) / 1.15; plans = load.map(([base, k]) => Math.sqrt(Math.max(0, room - base) / k)); if (plans[0] >= .8 && plans[1] >= .66 || beat * (every + 1) >= 34) break;
+  if (!load) return; const top = best(), spare = weak ? 3 : 1, fit = (ms) => load.map(([base, k]) => Math.sqrt(Math.max(0, (ms - spare) / 1.15 - base) / k));
+  for (every = Math.max(1, Math.ceil(7.5 / beat)); ; every++) {                     // down to 55 frames a second a finer picture is worth more than a faster one
+    const now = beat * every, next = now + beat; plans = fit(now); if (Math.min(...plans) >= top) break;
+    if (next > 18.6) { plans = fit(Math.max(now, 16.7)); if (plans[0] >= .8 && plans[1] >= .66 || next >= 34) break; }
   }
   plans = plans.map((r) => clamp(r, .75, top)); use(pos || 0, true);
 }
 function use(P, force) { const r = Math.max(.75, Math.min(best(), plans[heavy(P)] * cut)); if (!force && Math.abs(r - ratio) < .02) return; ratio = r; S.resize(W, H, ratio); sharp = false; dirty = true; }
 // At rest the picture is drawn finer than the screen itself, which smooths the last rough edges.
-const finest = () => Math.max(ratio, Math.min((devicePixelRatio || 1) * 1.45, 2.4, Math.sqrt((phone ? 2.4e6 : 6.4e6) / (W * H))));
+const finest = () => Math.max(ratio, Math.min((devicePixelRatio || 1) * 1.5, 2.4, Math.sqrt((phone ? 2.4e6 : 6.4e6) / (W * H))));
 function resize() { const s = $("scene").getBoundingClientRect(); if (s.width && (Math.abs(s.width - W) > 1 || Math.abs(s.height - H) > 1)) { W = s.width; H = s.height; tall = W / H <= 1; if (S) { use(pos || 0, true); } if (!loaded) place(nearest(pos || 0)); } measure(); dirty = true; }
 /* The car and the station turn a few degrees towards the pointer, together. It is the camera that moves around them,
    so nothing in the scene has to be worked out again and it costs no time. */
@@ -231,7 +233,8 @@ function frame(now) {
   if (still) return; requestAnimationFrame(frame);
   // The screen's own rhythm (60, 120 or 165 times a second), measured only while nothing is being drawn: a busy card would falsify it.
   const refresh = now - (frame.t || now); frame.t = now; if (idle && refresh > 2 && refresh < 40 && beats.push(refresh) === 30) { const b = clamp(beats.sort((x, y) => x - y)[12], 4, 17.5); beats.length = 0; if (Math.abs(b / beat - 1) > .12) { beat = b; plan(); } }
-  if (++tick % every) return;                                                     // keep the rhythm: skip this refresh of the screen
+  // Keep the rhythm: skip this refresh. By the clock, not by counting: many laptops change the speed of the screen all the time.
+  if (now - last < beat * (every - .5)) return;
   if (loaded && scrollY > tops[LAST + 1] + innerHeight) { last = now; idle = true; return; }      // the scene is out of sight, under the rest of the page
   const raw = now - last, dt = clamp(raw, 1, 50) / 1000; last = now;
   // The story follows the scroll like something with weight: a damped spring, so wheel notches melt into one movement.
@@ -289,7 +292,7 @@ async function start3D() {
   weak = weakCard(); const line = navigator.connection || {}, small = phone || weak || line.downlink < 4 || /2g|3g/.test(line.effectiveType || "");
   const model = fetch(file(small ? "models/car-phone.glb" : "models/car-desk.glb")).then((r) => { if (!r.ok) throw new Error("model " + r.status); return received(r, small ? 708e3 : 1097e3); }); model.catch(() => {});   // on its way together with the code, not after it
   const rhythm = new Promise((done) => { const g = []; let l = 0; const f = (n) => { if (l) g.push(n - l); l = n; if (g.length < 14) requestAnimationFrame(f); else done(clamp(g.sort((x, y) => x - y)[4], 4, 17.5)); }; requestAnimationFrame(f); setTimeout(() => done(16.7), 600); });
-  const { createScene } = await import("./scene.js?v=14"); step("code", 1); beat = await rhythm; await onStage; if (still) return;
+  const { createScene } = await import("./scene.js?v=15"); step("code", 1); beat = await rhythm; await onStage; if (still) return;
   const scene = await createScene($("scene"), { phone, weak }); scene.setLabels(T[lang]); scene.theme(theme); scene.setPaint(picked || AUTO[theme], true); scene.resize(W, H, ratio); scene.view((tall ? narrow : wide)(0)); scene.set({ t: 0 }); await scene.prepare(); if (still) return;
   $("scene").addEventListener("webglcontextlost", goStill); S = scene; look(true); step("scene", 1);
   window.fontReady.then(() => { S.letters(); dirty = true; });
