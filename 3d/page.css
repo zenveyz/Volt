@@ -7,7 +7,7 @@
 .loading, .loading body { overflow: hidden; }
 .load { --live: #3F6FE8; --rest: #CBD4E6; position: fixed; inset: 0; z-index: 60; display: grid; place-content: center; justify-items: center; gap: 26px; background: var(--bg); color: var(--ink); font-size: clamp(64px, 11vw, 132px); touch-action: none; transition: opacity .45s .16s, visibility 0s .61s; } .load > * { transition: opacity .2s; } .load.gone > * { opacity: 0; }
 :root[data-theme="dark"] .load { --live: #B9CCF6; --rest: #333B4D; }
-.load .o { position: relative; display: inline-block; vertical-align: -.017em; line-height: 0; } .load .o > svg { vertical-align: top; } .load .cable { fill: var(--rest); }
+.load .o { position: relative; display: inline-block; vertical-align: -.017em; line-height: 0; } .load .o > svg { display: block; } .load .cable { fill: var(--rest); }
 /* A window that slides open over a second, lit cable: the two move against each other, so the cable itself stands still. */
 .load .cut { position: absolute; left: .003em; top: -.192em; width: 1.062em; height: .791em; overflow: hidden; transform: translateX(-100%); } .load .cut > span { display: block; transform: translateX(100%); }
 .load .cut, .load .cut > span { transition: transform .6s cubic-bezier(.3, .2, .3, 1); will-change: transform; } .load .cut svg { display: block; width: 1.062em; height: .791em; margin: 0; fill: var(--live); }
