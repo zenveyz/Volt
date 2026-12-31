@@ -153,12 +153,13 @@ const w = s * iw, h = s * ih, px = (x) => x.toFixed(1) + "px";
 /* The opening: the bright name, then the picture of the station while the name steps back. The 3D and the car are prepared
    behind the picture, where nobody sees the half-finished frames, and take its place once everything is ready. */
 let opened = false, open; const onStage = new Promise((r) => { open = r; });
+const LOADER = window.LOADER || { on: false, to() {}, end() {} };      // the opening screen (index.html), where there is one
 function reveal(e, want) {
   const show = () => { if (shown === want) { e.classList.add("on"); quieten(); } };
   if (opened) show(); else window.wordsIn.then((t) => setTimeout(show, Math.max(0, t + 650 - performance.now())));          // the name has its moment first
 }
 function quieten() { if (opened) return; opened = true; $("word").classList.remove("loud"); setTimeout(open, 450); }
-setTimeout(quieten, 3000);
+setTimeout(quieten, 3000); if (LOADER.on) { quieten(); open(); }           // behind the opening screen nothing has to wait its turn
 function picture(P) {
   const real = !!loaded, e = $("poster"), i = nearest(P), want = real ? "" : file(`img/${tall ? "tall/" : ""}${NAMES[i]}-${theme}.webp`);
   root.classList.toggle("ready", real && drawn); if (want === shown) return; shown = want; if (want) place(i);
@@ -169,7 +170,7 @@ function picture(P) {
 let still = false, drawn = false; const began = performance.now();
 function shots() { if (still) acts.forEach((a, i) => { a.querySelector(".shot").src = file(`img/${NAMES[i]}-${theme}.webp`); }); }
 function goStill() {
-  if (still) return; still = true; root.classList.remove("live"); root.classList.add("still");
+  if (still) return; still = true; LOADER.end(); root.classList.remove("live"); root.classList.add("still");
   acts.forEach((a, i) => { const m = new Image(1200, 675); m.className = "shot"; m.alt = ""; m.loading = i ? "lazy" : "eager"; a.append(m); });
   copies.forEach((c) => { c.removeAttribute("style"); c.inert = false; }); $("pct").textContent = 80; $("paints").style.display = "none"; $("poster").classList.remove("on"); shots();
 }
@@ -277,16 +278,24 @@ function weakCard() {
   const g = document.createElement("canvas").getContext("webgl"); if (!g) return true; const e = g.getExtension("WEBGL_debug_renderer_info"), n = e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : ""; const x = g.getExtension("WEBGL_lose_context"); if (x) x.loseContext();
   return /Intel|UHD|Iris|Radeon\(TM\) (Graphics|Vega|[4-8]\d0M)|Vega \d|SwiftShader|Basic Render|llvmpipe|Mali|Adreno \(TM\) [3-6]\d\d|PowerVR/i.test(n) && !/Radeon RX|Arc\(TM\) [AB]\d/i.test(n);
 }
+// How far everything is, for the opening screen: the code, the bytes of the car, the scene, the car in the graphics card.
+const done = { code: 0, car: 0, scene: 0, ready: 0 }, step = (k, v) => { done[k] = v; LOADER.to(.04 + done.code * .2 + done.car * .36 + done.scene * .14 + done.ready * .24); };
+async function received(r, size) {
+  if (!r.body || !r.body.getReader) { const b = await r.arrayBuffer(); step("car", 1); return b; }
+  const from = r.body.getReader(), parts = []; let n = 0; for (;;) { const { done: end, value } = await from.read(); if (end) break; parts.push(value); n += value.length; step("car", Math.min(1, n / size)); }
+  const all = new Uint8Array(n); let i = 0; for (const p of parts) { all.set(p, i); i += p.length; } step("car", 1); return all.buffer;
+}
 async function start3D() {
   weak = weakCard(); const line = navigator.connection || {}, small = phone || weak || line.downlink < 4 || /2g|3g/.test(line.effectiveType || "");
-  const model = fetch(file(small ? "models/car-phone.glb" : "models/car-desk.glb")).then((r) => { if (!r.ok) throw new Error("model " + r.status); return r.arrayBuffer(); }); model.catch(() => {});   // on its way together with the code, not after it
+  const model = fetch(file(small ? "models/car-phone.glb" : "models/car-desk.glb")).then((r) => { if (!r.ok) throw new Error("model " + r.status); return received(r, small ? 708e3 : 1097e3); }); model.catch(() => {});   // on its way together with the code, not after it
   const rhythm = new Promise((done) => { const g = []; let l = 0; const f = (n) => { if (l) g.push(n - l); l = n; if (g.length < 14) requestAnimationFrame(f); else done(clamp(g.sort((x, y) => x - y)[4], 4, 17.5)); }; requestAnimationFrame(f); setTimeout(() => done(16.7), 600); });
-  const { createScene } = await import("./scene.js?v=13"); beat = await rhythm; await onStage; if (still) return;
+  const { createScene } = await import("./scene.js?v=14"); step("code", 1); beat = await rhythm; await onStage; if (still) return;
   const scene = await createScene($("scene"), { phone, weak }); scene.setLabels(T[lang]); scene.theme(theme); scene.setPaint(picked || AUTO[theme], true); scene.resize(W, H, ratio); scene.view((tall ? narrow : wide)(0)); scene.set({ t: 0 }); await scene.prepare(); if (still) return;
-  $("scene").addEventListener("webglcontextlost", goStill); S = scene; look(true);
+  $("scene").addEventListener("webglcontextlost", goStill); S = scene; look(true); step("scene", 1);
   window.fontReady.then(() => { S.letters(); dirty = true; });
   const rest = () => new Promise((r) => { const t = performance.now(); (function look() { if (quiet > 180 && enter >= 1 || performance.now() - t > 2500) r(); else setTimeout(look, 60); })(); });
-  await Promise.all([appScreens(), S.loadCar(model, rest)]); tune(); pos = null; draw(position()); S.free(); loaded = performance.now(); dirty = true;
+  await Promise.all([appScreens(), S.loadCar(model, rest)]); tune(); pos = null; draw(position()); S.free(); loaded = performance.now(); dirty = true; step("ready", 1);
+  setTimeout(LOADER.end, 350);                                  // one moment for the first sharp frame
 }
 SITE.words(T); words(); look(true); root.classList.add("live"); resize();
 if (calm || saver || !window.WebGL2RenderingContext) goStill();

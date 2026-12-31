@@ -43,13 +43,33 @@
   <link rel="stylesheet" href="css/fonts.css?v=1">
   <script>fontsIn();</script>
   <link rel="stylesheet" href="css/site.css?v=6">
-  <link rel="stylesheet" href="3d/page.css?v=13">
+  <link rel="stylesheet" href="3d/page.css?v=14">
   <!-- Everything is asked for at once: the page first, the 3D right behind it. -->
-  <link rel="modulepreload" href="3d/page.js?v=13" fetchpriority="high">
-  <link rel="modulepreload" href="3d/scene.js?v=13" fetchpriority="low">
+  <link rel="modulepreload" href="3d/page.js?v=14" fetchpriority="high">
+  <link rel="modulepreload" href="3d/scene.js?v=14" fetchpriority="low">
   <link rel="modulepreload" href="3d/vendor/three.lite.js?v=4" fetchpriority="low">
 </head>
 <body>
+  <script>
+    /* The opening screen: the current runs along the cable of the logo while the 3D is being prepared behind it, and the page
+       opens when everything can move smoothly. 3d/page.js reports how far it is (LOADER.to) and when it is done (LOADER.end).
+       Without 3D there is nothing to wait for and it is not shown; after 8 seconds the page opens in any case, with pictures. */
+    (function (root) {
+      var line = navigator.connection || {};
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches || line.saveData || !window.WebGL2RenderingContext) return;
+      var box = document.createElement("div"), at = 0, over = false;
+      box.className = "load"; box.setAttribute("role", "status"); box.setAttribute("aria-label", "Kosmic");
+      box.innerHTML = LOGO.word().replace("<svg", '<span class="o"><svg').replace("</svg>", '</svg><span class="cut"><span><svg viewBox="-88 -84 188 140"><path d="' + LOGO.cable + '"/></svg></span></span></span>') + '<span class="load-n" aria-hidden="true">0%</span>';
+      root.classList.add("loading"); document.body.append(box);
+      var cut = box.querySelector(".cut"), inner = cut.firstChild, n = box.querySelector(".load-n");
+      window.LOADER = {
+        on: true,
+        to: function (p) { if (over || p <= at) return; at = p; cut.style.transform = "translateX(" + (p - 1) * 100 + "%)"; inner.style.transform = "translateX(" + (1 - p) * 100 + "%)"; n.textContent = Math.round(p * 100) + "%"; },
+        end: function () { if (over) return; LOADER.to(1); over = true; LOADER.on = false; setTimeout(function () { box.classList.add("gone"); root.classList.remove("loading"); setTimeout(function () { box.remove(); }, 700); }, at < 1 ? 0 : 420); }
+      };
+      setTimeout(LOADER.end, 8000);
+    })(document.documentElement);
+  </script>
   <script>SITE.header("home")</script>
 
   <!-- The scene stays behind the text while the page scrolls over it. -->
@@ -91,6 +111,6 @@
 
   <!-- The licence of the 3D car asks for this credit: keep it. -->
   <script>SITE.footer('<span class="credit"><span data-t="model">3D-модель машины:</span> <a href="https://sketchfab.com/3d-models/tesla-roadster-2020-1fbf29e297bd4a17ac39a00a378441d8" target="_blank" rel="noopener">Tesla Roadster 2020</a>, <a href="https://sketchfab.com/metarex.4d" target="_blank" rel="noopener">metarex.4d</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, <span data-t="changed">изменена</span></span>')</script>
-  <script type="module" src="3d/page.js?v=13"></script>
+  <script type="module" src="3d/page.js?v=14"></script>
 </body>
 </html>

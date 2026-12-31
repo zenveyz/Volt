@@ -2,6 +2,19 @@
 :root { --word: #E3E5E9; --word-cable: #D3DAE8; --pool: rgba(255, 255, 255, .85); }
 :root[data-theme="dark"] { --word: #1E1C19; --word-cable: #232834; --pool: rgba(255, 246, 230, .055); }
 .note { --card: #fff; } :root[data-theme="dark"] .note { --card: #24211D; }
+/* The opening screen (index.html): the logo, and the current that fills its cable up to the plug. Only transform and opacity move,
+   so it keeps running while the browser is busy. */
+.loading, .loading body { overflow: hidden; }
+.load { --live: #3F6FE8; --rest: #CBD4E6; position: fixed; inset: 0; z-index: 60; display: grid; place-content: center; justify-items: center; gap: 26px; background: var(--bg); color: var(--ink); font-size: clamp(64px, 11vw, 132px); touch-action: none; transition: opacity .45s .16s, visibility 0s .61s; } .load > * { transition: opacity .2s; } .load.gone > * { opacity: 0; }
+:root[data-theme="dark"] .load { --live: #B9CCF6; --rest: #333B4D; }
+.load .o { position: relative; display: inline-block; vertical-align: -.017em; line-height: 0; } .load .o > svg { vertical-align: top; } .load .cable { fill: var(--rest); }
+/* A window that slides open over a second, lit cable: the two move against each other, so the cable itself stands still. */
+.load .cut { position: absolute; left: .003em; top: -.192em; width: 1.062em; height: .791em; overflow: hidden; transform: translateX(-100%); } .load .cut > span { display: block; transform: translateX(100%); }
+.load .cut, .load .cut > span { transition: transform .6s cubic-bezier(.3, .2, .3, 1); will-change: transform; } .load .cut svg { display: block; width: 1.062em; height: .791em; margin: 0; fill: var(--live); }
+.load.gone { opacity: 0; visibility: hidden; pointer-events: none; }
+.load-n { font-size: 15px; font-weight: 600; color: var(--soft-ink); font-variant-numeric: tabular-nums; }
+.loading .hero .copy, .loading .top { animation-play-state: paused !important; }
+
 /* The first words do not wait for the scripts. */
 .hero .copy, .top { animation: first .6s .05s backwards; } @keyframes first { from { opacity: 0; } }
 .swap .hero .copy, .swap .top { animation-play-state: paused; }                /* until the font is here (0.9 s at most), so the letters do not change shape */
