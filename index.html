@@ -19,32 +19,34 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-title" content="Kosmic">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230A0A0A'/%3E%3Cpath d='M17.5 5 8 18.5h7l-1.5 8.5L23 13.5h-7z' fill='%23FFFFFF'/%3E%3C/svg%3E">
-  <script src="js/site.js?v=2"></script>
+  <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
+  <script src="js/logo.js?v=2"></script>
+  <script src="js/site.js?v=4"></script>
   <script>
     /* The first picture, asked for before the styles and scripts have arrived. */
     (function () {
       var l = document.createElement("link"); l.rel = "preload"; l.as = "image"; l.href = "3d/img/" + (innerWidth <= innerHeight ? "tall/" : "") + "station-" + SITE.theme + ".webp"; l.setAttribute("fetchpriority", "high"); document.head.appendChild(l);
     })();
   </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <script>
     /* The first words wait for their font, 0.9 s at most, so the letters do not change shape in front of the visitor. */
     (function (c) {
       var shown; window.wordsIn = new Promise(function (r) { shown = r; });          // when the first words began to appear
       function done() { c.remove("swap"); shown(performance.now()); }
       var came; window.fontReady = new Promise(function (r) { came = r; });
-      window.fontsIn = function () { Promise.all([[800, "kosmic"], [800, "Св"], [500, "Св"], [500, "a"]].map(function (f) { return document.fonts.load(f[0] + " 60px Manrope", f[1]); })).then(function () { done(); came(); }, done); };
+      window.fontsIn = function () { Promise.all([[600, "kosmic"], [600, "Св"], [500, "Св"], [500, "a"]].map(function (f) { return document.fonts.load(f[0] + " 60px Geist", f[1]); })).then(function () { done(); came(); }, done); };
       c.add("swap"); setTimeout(done, 900);
     })(document.documentElement.classList);
   </script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'; fontsIn()">
-  <link rel="stylesheet" href="css/site.css?v=2">
-  <link rel="stylesheet" href="3d/page.css?v=10">
+  <link rel="preload" href="fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/geist-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/fonts.css?v=1">
+  <script>fontsIn();</script>
+  <link rel="stylesheet" href="css/site.css?v=6">
+  <link rel="stylesheet" href="3d/page.css?v=13">
   <!-- Everything is asked for at once: the page first, the 3D right behind it. -->
-  <link rel="modulepreload" href="3d/page.js?v=10" fetchpriority="high">
-  <link rel="modulepreload" href="3d/scene.js?v=10" fetchpriority="low">
+  <link rel="modulepreload" href="3d/page.js?v=13" fetchpriority="high">
+  <link rel="modulepreload" href="3d/scene.js?v=13" fetchpriority="low">
   <link rel="modulepreload" href="3d/vendor/three.lite.js?v=4" fetchpriority="low">
 </head>
 <body>
@@ -52,7 +54,7 @@
 
   <!-- The scene stays behind the text while the page scrolls over it. -->
   <div class="stage" aria-hidden="true">
-    <div class="word loud" id="word"><span>kosmic</span><span class="bright">kosmic</span></div>
+    <div class="word loud" id="word"></div><script>document.getElementById("word").innerHTML = LOGO.word() + LOGO.word().replace('"kosmic"', '"kosmic bright"');</script>
     <img id="poster" alt="">
     <canvas id="scene"></canvas>
     <div class="tip" id="tip"></div>
@@ -89,6 +91,6 @@
 
   <!-- The licence of the 3D car asks for this credit: keep it. -->
   <script>SITE.footer('<span class="credit"><span data-t="model">3D-модель машины:</span> <a href="https://sketchfab.com/3d-models/tesla-roadster-2020-1fbf29e297bd4a17ac39a00a378441d8" target="_blank" rel="noopener">Tesla Roadster 2020</a>, <a href="https://sketchfab.com/metarex.4d" target="_blank" rel="noopener">metarex.4d</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, <span data-t="changed">изменена</span></span>')</script>
-  <script type="module" src="3d/page.js?v=10"></script>
+  <script type="module" src="3d/page.js?v=13"></script>
 </body>
 </html>

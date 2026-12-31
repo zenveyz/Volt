@@ -37,7 +37,7 @@ for (const l in T) T[l].title = T[l].h1;
 let lang = SITE.lang;
 let S = null, loaded = 0, dirty = true, theme = SITE.theme;
 // The app's own screens for the phone in the story, in the visitor's language and theme. SPOTS: where the live numbers go.
-const SPOTS = {"dark-ru":{"ring":[220,292],"row":558,"ink":"rgb(242, 238, 231)","track":"rgb(54, 50, 45)","soft":"rgb(154, 146, 136)"},"light-uz":{"ring":[220,291],"row":552,"ink":"rgb(10, 10, 10)","track":"rgb(232, 232, 237)","soft":"rgb(110, 110, 115)"},"dark-en":{"ring":[220,290],"row":549,"ink":"rgb(242, 238, 231)","track":"rgb(54, 50, 45)","soft":"rgb(154, 146, 136)"},"light-ru":{"ring":[220,292],"row":558,"ink":"rgb(10, 10, 10)","track":"rgb(232, 232, 237)","soft":"rgb(110, 110, 115)"},"dark-uz":{"ring":[220,291],"row":552,"ink":"rgb(242, 238, 231)","track":"rgb(54, 50, 45)","soft":"rgb(154, 146, 136)"},"light-en":{"ring":[220,290],"row":549,"ink":"rgb(10, 10, 10)","track":"rgb(232, 232, 237)","soft":"rgb(110, 110, 115)"}}/*spots*/;
+const SPOTS = {"dark-ru":{"ring":[220,291],"row":554,"ink":"rgb(242, 238, 231)","track":"rgb(54, 50, 45)","soft":"rgb(154, 146, 136)"},"light-uz":{"ring":[220,291],"row":554,"ink":"rgb(10, 10, 10)","track":"rgb(232, 232, 237)","soft":"rgb(110, 110, 115)"},"light-ru":{"ring":[220,291],"row":554,"ink":"rgb(10, 10, 10)","track":"rgb(232, 232, 237)","soft":"rgb(110, 110, 115)"},"dark-en":{"ring":[220,291],"row":554,"ink":"rgb(242, 238, 231)","track":"rgb(54, 50, 45)","soft":"rgb(154, 146, 136)"},"light-en":{"ring":[220,291],"row":554,"ink":"rgb(10, 10, 10)","track":"rgb(232, 232, 237)","soft":"rgb(110, 110, 115)"},"dark-uz":{"ring":[220,291],"row":554,"ink":"rgb(242, 238, 231)","track":"rgb(54, 50, 45)","soft":"rgb(154, 146, 136)"}}/*spots*/;
 async function appScreens() {
   if (!S) return; const n = `${theme}-${lang}`, get = (k) => new Promise((ok, no) => { const i = new Image(); i.onload = () => (i.decode ? i.decode().then(() => ok(i), () => ok(i)) : ok(i)); i.onerror = no; i.src = file(`app/${k}-${n}.webp`); });
   try { const [scan, charge] = await Promise.all([get("scan"), get("charge")]); if (n === `${theme}-${lang}`) { S.screens({ scan, charge, pos: SPOTS[n] }); dirty = true; } } catch (e) { /* the story works without the phone */ }
@@ -45,7 +45,7 @@ async function appScreens() {
 function words() {
   const t = T[lang];
   $("paints").querySelectorAll("button").forEach((b) => { b.setAttribute("aria-label", t.names[b.dataset.paint]); b.title = t.names[b.dataset.paint]; });
-  $("notes").innerHTML = t.notes.map((n) => `<div class="note"><span class="face"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" fill="#fff"/></svg></span><span class="msg"><b>Kosmic<i>${t.now}</i></b>${n}</span></div>`).join("");
+  $("notes").innerHTML = t.notes.map((n) => `<div class="note"><span class="face">${LOGO.mark(34)}</span><span class="msg"><b>Kosmic<i>${t.now}</i></b>${n}</span></div>`).join("");
   if (S) { S.setLabels(t); if (loaded) appScreens(); } dirty = true;
 }
 SITE.on((what) => { if (what === "lang") { lang = SITE.lang; words(); } else { theme = SITE.theme; look(); } });
@@ -281,7 +281,7 @@ async function start3D() {
   weak = weakCard(); const line = navigator.connection || {}, small = phone || weak || line.downlink < 4 || /2g|3g/.test(line.effectiveType || "");
   const model = fetch(file(small ? "models/car-phone.glb" : "models/car-desk.glb")).then((r) => { if (!r.ok) throw new Error("model " + r.status); return r.arrayBuffer(); }); model.catch(() => {});   // on its way together with the code, not after it
   const rhythm = new Promise((done) => { const g = []; let l = 0; const f = (n) => { if (l) g.push(n - l); l = n; if (g.length < 14) requestAnimationFrame(f); else done(clamp(g.sort((x, y) => x - y)[4], 4, 17.5)); }; requestAnimationFrame(f); setTimeout(() => done(16.7), 600); });
-  const { createScene } = await import("./scene.js?v=10"); beat = await rhythm; await onStage; if (still) return;
+  const { createScene } = await import("./scene.js?v=13"); beat = await rhythm; await onStage; if (still) return;
   const scene = await createScene($("scene"), { phone, weak }); scene.setLabels(T[lang]); scene.theme(theme); scene.setPaint(picked || AUTO[theme], true); scene.resize(W, H, ratio); scene.view((tall ? narrow : wide)(0)); scene.set({ t: 0 }); await scene.prepare(); if (still) return;
   $("scene").addEventListener("webglcontextlost", goStill); S = scene; look(true);
   window.fontReady.then(() => { S.letters(); dirty = true; });

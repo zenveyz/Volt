@@ -391,7 +391,7 @@
       }).join("") + "</div>";
   }
   function headerHTML(kind, active) {
-    var logo = '<a class="logo" href="index.html"><span class="logo-mark">' + icon.bolt("#FFFFFF", 18) + '</span><span data-brand></span></a>';
+    var logo = '<a class="logo" href="index.html"><span class="logo-mark">' + LOGO.mark(28) + '</span><span data-brand></span></a>';
     var nav, end;
     if (kind === "site") {
       nav = '<nav class="nav" aria-label="Main">' +

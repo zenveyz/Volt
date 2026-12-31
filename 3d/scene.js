@@ -47,7 +47,7 @@ function canvasTexture(w, h, draw) {
   t.paint = (...a) => { x.clearRect(0, 0, w, h); draw(x, ...a); t.needsUpdate = true; };
   return t;
 }
-const FONT = 'Manrope, Inter, system-ui, sans-serif';
+const FONT = 'Geist, system-ui, sans-serif';
 // A real QR code (https://kosmic.uz/mobile/): pointing a phone at the picture opens the app.
 const QR = "jukxr a6fk1 ejyot ekswt eklst a76m9 jvfy7 1j40 eu16k 7mb6q 4j0sb d7f69 7e5zr d50ve eiv0b bcxpt ahi44 297c jua1j a766z ekagk ekycf ekbv1 a6abd jv4sf".split(" ").map((r) => parseInt(r, 36).toString(2).padStart(25, "0"));
 function drawQR(x, cx, cy, size) {
@@ -56,6 +56,12 @@ function drawQR(x, cx, cy, size) {
 }
 const writer = (x, cx, max) => (text, y, size, weight, color) => { x.textAlign = "center"; x.fillStyle = color || "#f2eee7"; do { x.font = weight + " " + size + "px " + FONT; size -= 2; } while (x.measureText(text).width > max); x.fillText(text, cx, y); };
 function drawRing(x, cx, cy, r, w, pct) { x.lineWidth = w; x.lineCap = "round"; x.strokeStyle = "#23262f"; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.stroke(); x.strokeStyle = "#8aa6e0"; x.beginPath(); x.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct / 100); x.stroke(); }
+// The logo in the middle of x, standing on y. The drawing and the distances are those of js/logo.js and css/site.css.
+function drawLogo(x, mid, y, size) {
+  const u = size * .00565, gap = -.045 * size, L = window.LOGO; x.font = "600 " + size + "px " + FONT; x.textAlign = "left"; x.fillStyle = "#ececef"; if ("letterSpacing" in x) x.letterSpacing = gap + "px"; else x.fontKerning = "normal";
+  const k = x.measureText("k").width, s = x.measureText("smic").width, left = mid - (k + size * .486 + 100 * u + s) / 2, c = left + k + size * .218 + 50 * u;
+  x.fillText("k", left, y); x.fillText("smic", c + 50 * u + size * .268, y); x.save(); x.translate(c, y - 47 * u); x.scale(u, u); x.fill(new Path2D(L.planet)); x.fillStyle = "#A7C4F1"; x.fill(new Path2D(L.cable)); x.restore(); if ("letterSpacing" in x) x.letterSpacing = "0px";
+}
 const BOLT = "M13 2 4 14h7l-1 8 9-12h-7l1-8z";
 function drawScreen(x, s) {
   x.fillStyle = "#0c0d11"; x.fillRect(0, 0, 512, 768); const line = writer(x, 256, 440);
@@ -118,7 +124,7 @@ function buildStation(accent, trim, weak) {
   const tex = canvasTexture(512, 768, drawScreen); tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
   const screen = add(new THREE.PlaneGeometry(.4, .6), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }), 0, 1.52, .1925, false);
   add(new RoundedBoxGeometry(.4, .012, .01, 3, .004), accent, 0, 1.12, .193, false);
-  const logo = canvasTexture(512, 128, (x) => { x.fillStyle = "#e9e9ec"; x.font = "800 92px " + FONT; x.textAlign = "center"; x.fillText("kosmic", 256, 92); });
+  const logo = canvasTexture(512, 128, (x) => { drawLogo(x, 256, 96, 108); });
   logo.paint(); g.userData.logo = logo;
   add(new THREE.PlaneGeometry(.3, .075), new THREE.MeshBasicMaterial({ map: logo, transparent: true }), 0, .52, .1925, false);
   add(new RoundedBoxGeometry(.05, .3, .2, 4, .02), trim, -.345, 1.02, .02);                       // holds the plug on the side

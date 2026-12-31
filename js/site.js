@@ -54,11 +54,10 @@
   }
 
   /* ---------- Menu and footer ---------- */
-  var BOLT = '<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" fill="#fff"/></svg>';
   var LINKS = [["map", "map.html"], ["drivers", "drivers.html"], ["bonus", "bonus.html"], ["partner", "partner.html"]];
   // Puts the HTML where the calling <script> stands.
   function here(html) { document.currentScript.insertAdjacentHTML("afterend", html); }
-  function logo() { return '<a class="logo" href="index.html" translate="no"><span class="mark">' + BOLT + "</span>kosmic</a>"; }
+  function logo() { return '<a class="logo" href="index.html">' + LOGO.word() + "</a>"; }
   function links(current) {
     return LINKS.map(function (l) {
       return '<a href="' + l[1] + '" data-t="s-' + l[0] + '"' + (l[0] === current ? ' aria-current="page"' : "") + "></a>";
@@ -85,12 +84,72 @@
       '<div class="menu-end"><a class="btn" href="mobile/" data-t="s-open"></a><div class="menu-tools">' + langs() + THEME + "</div></div></dialog>");
     wire(document.getElementById("top"));
     fill();
+    hold(current);
   }
   function footer(extra) {
     here('<footer class="foot"><div class="foot-in"><div class="foot-name">' + logo() + '<p data-t="s-line"></p></div>' +
       '<nav class="foot-links">' + links() + '</nav><nav class="foot-links"><a href="mobile/" data-t="s-open"></a><a href="mobile/#help" data-t="s-help"></a><a href="privacy.html" data-t="s-privacy"></a></nav></div>' +
       '<div class="foot-in small"><span data-t="s-demo"></span>' + (extra || "") + "</div></footer>");
     fill();
+  }
+
+  /* ---------- Words that arrive ----------
+     On the content pages a heading rises line by line from behind an invisible edge and everything else follows it softly,
+     each thing once, when it comes into view. Only opacity and transform move. The page is held back for a moment
+     (class "hush") so that nothing is seen twice. The home page has its own story; the map only opens its panel (css/map.css). */
+  var calm = !window.IntersectionObserver || !Element.prototype.animate || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var PIECES = "h1, h2, h3, .lead, .text, .row, .hero-phone, .steps li, .pays li, .chips, .conn, .note-line, .faq details, .treat, .count, .door, .offer form, .gains > .btn, .end > .btn";
+  var SOFT = "cubic-bezier(.16, 1, .3, 1)";
+  function hold(current) {
+    if (calm || current === "home") return;
+    if (current === "map") { root.classList.add("fresh"); setTimeout(function () { root.classList.remove("fresh"); }, 1800); return; }
+    root.classList.add("hush");
+    var late = setTimeout(function () { root.classList.remove("hush"); }, 1500);       // never keep the page waiting longer than this
+    document.addEventListener("DOMContentLoaded", function () {
+      var font = document.fonts && document.fonts.load ? Promise.all([document.fonts.load("600 40px Geist", "Св"), document.fonts.load("600 40px Geist", "a")]).catch(function () {}) : null;
+      Promise.race([font, new Promise(function (r) { setTimeout(r, 600); })]).then(function () {
+        clearTimeout(late);
+        if (root.classList.contains("hush")) arrive();
+      });
+    });
+  }
+  function arrive() {
+    var all = Array.prototype.filter.call(document.querySelectorAll("main :is(" + PIECES + ")"), function (e) { return !e.parentElement.closest(PIECES); });
+    var seen = new IntersectionObserver(function (list) {
+      var turn = 0;
+      list.forEach(function (x) {
+        var past = !x.isIntersecting && x.boundingClientRect.height && x.boundingClientRect.bottom < 0;
+        if (!x.isIntersecting && !past) return;
+        seen.unobserve(x.target);
+        x.target.classList.remove("unseen");
+        if (past) return;                                                             // already scrolled by: simply there
+        if (/^H[12]$/.test(x.target.tagName)) turn += lines(x.target, turn * 70);
+        else x.target.animate([{ opacity: 0, transform: "translateY(26px)" }, {}], { duration: 900, delay: Math.min(turn++, 9) * 70, easing: SOFT, fill: "backwards" });
+      });
+    }, { rootMargin: "0px 0px -7% 0px" });
+    all.forEach(function (e) { e.classList.add("unseen"); seen.observe(e); });
+    root.classList.remove("hush");
+  }
+  // Splits a heading into words, lets them rise line after line, and puts the plain text back. Returns the number of lines.
+  function lines(el, delay) {
+    var text = [], walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), n, words = [], row = -1, y = null, last;
+    while ((n = walk.nextNode())) text.push(n);
+    var plain = el.innerHTML;
+    text.forEach(function (node) {
+      var f = document.createDocumentFragment();
+      node.data.split(/([ \t\n]+)/).forEach(function (part) {
+        if (!part.trim()) { f.append(part); return; }
+        var edge = document.createElement("span"), word = document.createElement("span");
+        edge.className = "edge"; word.textContent = part; edge.append(word); f.append(edge); words.push(edge);
+      });
+      node.replaceWith(f);
+    });
+    if (!words.length) return 1;
+    words.map(function (w) { if (y === null || Math.abs(w.offsetTop - y) > 8) { row++; y = w.offsetTop; } return row; }).forEach(function (r, i) {
+      last = words[i].firstChild.animate([{ transform: "translateY(112%)" }, { transform: "none" }], { duration: 1000, delay: delay + r * 110, easing: SOFT, fill: "backwards" });
+    });
+    last.onfinish = function () { if (el.contains(words[0])) el.innerHTML = plain; };     // the language may have changed meanwhile
+    return row + 1;
   }
 
   /* The menu steps aside on the way down and comes back on the way up. */

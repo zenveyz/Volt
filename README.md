@@ -137,9 +137,11 @@ app too: in the phone app only Profile → Full website leads to the desktop pag
 Every bottom panel closes with a swipe down. Profile → Cashier page (demo) opens `mobile/cashier.html` (its Back link
 returns to Profile).
 The car (map chip, Profile → Change or add a car) is picked in a sheet too: brand, model and connectors.
-The phone app picks its font by language (`mobile/mobile.css`): Manrope for Russian, Plus Jakarta Sans for Uzbek
-(it has no ʻ, so that one mark comes from Inter), and Apple's San Francisco for English, which only iPhones and Macs
-have built in; other devices show Inter instead.
+The website and the phone app use one font for all three languages: Geist (`fonts/`, `css/fonts.css`), served from the site itself.
+
+The logo is drawn once, in `js/logo.js`: the planet stands in place of the "o" and its ring is a charging cable. The menu, the big word on
+the home page, the 3D station and the app all use it; `img/favicon.svg` and the PNG icons hold the planet alone. Only the cable has its own
+colour (`--cable`): #0A1B36 on light, #A7C4F1 on dark.
 
 Both use the same shared code (`js/app.js`) and the same server. On a phone, the full website
 shows a bar that offers the mobile version. Some mobile buttons (Navigate, Reserve, Top up, Receipts, Add a car, Help)

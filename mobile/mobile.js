@@ -1959,7 +1959,7 @@
     var i = Math.max(0, WL_STEPS.indexOf(step || "")), el = $("welcome"), html;
     var dots = '<div class="wl-dots" aria-hidden="true">' + [0, 1, 2].map(function (j) { return "<i" + (j <= i ? ' class="on"' : "") + "></i>"; }).join("") + "</div>";
     if (i === 0) {
-      html = '<span class="wl-logo">' + A.icon.bolt("#FFFFFF", 22) + '</span><h1 class="wl-title">Choose your language</h1>' +
+      html = '<span class="wl-logo">' + LOGO.mark(44) + '</span><h1 class="wl-title">Choose your language</h1>' +
         '<div class="pay-list" role="radiogroup" translate="no">' + LANGS.map(function (o) {
           var on = o[0] === A.lang();
           return '<button type="button" class="item pay-opt' + (on ? " selected" : "") + '" role="radio" aria-checked="' + on + '" data-wl-lang="' + o[0] + '">' +

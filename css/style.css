@@ -44,7 +44,7 @@ body {
   min-height: 100vh;
   background: var(--bg);
   color: var(--text);
-  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: Geist, system-ui, -apple-system, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 body.white { background: var(--surface); }
@@ -104,7 +104,7 @@ button { cursor: pointer; }
 .app-header .inner { max-width: 1440px; margin: 0 auto; padding: 12px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px; }
 .app-header.site .inner { max-width: 1200px; }
 .logo { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 700; letter-spacing: -.02em; }
-.logo-mark { width: 34px; height: 34px; border-radius: 10px; background: var(--ink); display: grid; place-items: center; }
+.logo-mark { width: 34px; height: 34px; border-radius: 10px; background: #0B0B0C; color: #fff; display: grid; place-items: center; }
 .nav { display: flex; flex-wrap: wrap; gap: 4px; }
 .nav a { padding: 9px 16px; border-radius: 999px; font-size: 14px; font-weight: 500; color: var(--muted); transition: color .2s, background-color .2s; }
 .nav a:hover { color: var(--text); }
@@ -452,14 +452,14 @@ apple-pay-button { display: block; width: 100%; --apple-pay-button-width: 100%; 
 }
 
 /* ---------- Logo (variant 1): white bolt in a black square + lowercase word ---------- */
-.logo [data-brand] { text-transform: lowercase; font-weight: 800; letter-spacing: -.045em; }
+.logo [data-brand] { text-transform: lowercase; font-weight: 700; letter-spacing: -.045em; }
 
 /* ---------- Home page in the phone app's style ---------- */
 .live { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--green-text); }
-.hero-title { font-weight: 800; letter-spacing: -.05em; line-height: 1.04; }
+.hero-title { font-weight: 700; letter-spacing: -.05em; line-height: 1.04; }
 .hero-visual { background: var(--bg); }
 .phone.app-dark { background: #0B0A09; }
-.app-dark .phone-screen { background: #1B1A17; font-family: Inter, system-ui, sans-serif; }
+.app-dark .phone-screen { background: #1B1A17; font-family: Geist, system-ui, sans-serif; }
 .ph-search { position: absolute; left: 12px; right: 12px; top: 16px; height: 36px; border-radius: 18px; background: #2A2723; color: #9A9288; font-size: 11px; display: flex; align-items: center; padding: 0 14px; }
 .ph-pin { position: absolute; transform: translate(-50%, -50%); background: #1C1A17; color: #F2EEE7; border-radius: 999px; padding: 4px 9px; font-size: 11px; font-weight: 600; box-shadow: inset 0 0 0 .5px #3A362F; }
 .ph-pin.on { background: #8AA6E0; color: #0F1219; box-shadow: none; }
@@ -474,7 +474,7 @@ apple-pay-button { display: block; width: 100%; --apple-pay-button-width: 100%; 
 .ph-tabs i.sc { width: 30px; height: 30px; border-radius: 50%; background: #8AA6E0; }
 .stats-band { max-width: 1200px; margin: 0 auto; padding: 0 24px 72px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .stat { background: var(--surface); border: 1px solid var(--line-2); border-radius: 24px; padding: 22px 24px; display: flex; flex-direction: column; gap: 6px; }
-.stat b { font-size: 32px; font-weight: 800; letter-spacing: -.04em; }
+.stat b { font-size: 32px; font-weight: 700; letter-spacing: -.04em; }
 .stat span { font-size: 15px; line-height: 1.45; color: var(--muted); }
 .tile.grey svg { color: var(--ink); }
 .step .num { color: var(--ink); }

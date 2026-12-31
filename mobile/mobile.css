@@ -94,17 +94,10 @@ html, body { margin: 0; height: 100%; }
 body {
   background: var(--bg);
   color: var(--text);
-  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: Geist, system-ui, -apple-system, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
   overscroll-behavior: none;
 }
-/* A font per language (js/i18n.js sets <html lang>):
-   Russian → Manrope, Uzbek → Plus Jakarta Sans (both from Google Fonts),
-   English → San Francisco, Apple's own font: iPhones and Macs have it built in, and Apple's licence doesn't let
-   a website ship it, so other phones and computers show Inter, which looks much the same. */
-html[lang="ru"] body { font-family: Manrope, Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
-html[lang="uz"] body { font-family: "Plus Jakarta Sans", Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
-html[lang="en"] body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", Inter, system-ui, "Segoe UI", sans-serif; }
 a { color: inherit; text-decoration: none; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -471,7 +464,7 @@ a.item:active { background: var(--bg); }
 .cp-qr svg { display: block; width: 100%; height: auto; transition: opacity .3s; }
 .cp-qr.is-off svg { opacity: .12; }
 .cp-stamp { position: absolute; inset: 0; display: grid; place-items: center; }
-.cp-stamp span { padding: 6px 16px; border: 3px solid #06733E; border-radius: 12px; color: #06733E; background: rgba(255, 255, 255, .9); font-size: 24px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; transform: rotate(-12deg); animation: stamp .4s var(--ease); }
+.cp-stamp span { padding: 6px 16px; border: 3px solid #06733E; border-radius: 12px; color: #06733E; background: rgba(255, 255, 255, .9); font-size: 24px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; transform: rotate(-12deg); animation: stamp .4s var(--ease); }
 .cp-stamp.grey span { border-color: #8E8E93; color: #6E6E73; }
 .cp-code { text-align: center; font-size: 30px; font-weight: 700; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
 .cp-note { margin: -6px 8px 0 !important; text-align: center; }
@@ -514,6 +507,7 @@ a.item:active { background: var(--bg); }
 
 /* ---------- Payments in the app: top up, cards, history, receipts (mobile.js) ---------- */
 button.action { padding: 0; border: 0; background: none; font: inherit; font-size: 12px; font-weight: 500; color: inherit; cursor: pointer; }
+@media (max-width: 380px) { button.action { font-size: 11px; letter-spacing: -.025em; } }
 .sheet-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .spinner { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid currentColor; border-right-color: transparent; opacity: .85; animation: spin .8s linear infinite; }
 .btn-dark.is-busy[disabled] { background: var(--ink); color: var(--on-ink); cursor: progress; }
@@ -543,7 +537,7 @@ apple-pay-button { display: block; width: 100%; --apple-pay-button-width: 100%; 
 .done-tick { width: 64px; height: 64px; border-radius: 50%; background: var(--green); display: grid; place-items: center; box-shadow: 0 10px 24px rgba(21, 160, 90, .3); animation: pop .5s var(--ease); }
 
 /* Card pictures: the brand's colours and its name in words, no logos */
-.cc-mini { width: 44px; height: 30px; border-radius: 6px; flex-shrink: 0; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0 5px 4px; color: #fff; font-size: 8px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); }
+.cc-mini { width: 44px; height: 30px; border-radius: 6px; flex-shrink: 0; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0 5px 4px; color: #fff; font-size: 8px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); }
 .b-uzcard { background: linear-gradient(135deg, #1D4FB8, #1AA3D4); }
 .b-humo { background: linear-gradient(135deg, #0D6B52, #2DB37A); }
 .b-visa { background: linear-gradient(135deg, #141B5C, #3F4BC2); }
@@ -559,7 +553,7 @@ apple-pay-button { display: block; width: 100%; --apple-pay-button-width: 100%; 
 .bank-card::after { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 80% at 100% 0%, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 55%); pointer-events: none; }
 .bc-top, .bc-bottom { display: flex; align-items: center; justify-content: space-between; }
 .bc-chip { width: 42px; height: 32px; border-radius: 7px; background: linear-gradient(135deg, #F4D58D, #C9A24B); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12); }
-.bc-brand { font-size: 20px; font-weight: 800; letter-spacing: -.01em; }
+.bc-brand { font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
 .bc-num { font-size: 21px; font-weight: 600; letter-spacing: .08em; font-variant-numeric: tabular-nums; }
 .bc-bottom { font-size: 13px; font-weight: 600; opacity: .9; }
 .bank-card.empty-card { align-items: center; justify-content: center; gap: 6px; text-align: center; color: var(--text); background: var(--surface); border: 2px dashed var(--line-2); box-shadow: none; }
@@ -946,9 +940,9 @@ apple-pay-button { display: block; width: 100%; --apple-pay-button-width: 100%; 
 .wl-dots { display: flex; gap: 6px; margin-bottom: 10px; }
 .wl-dots i { width: 22px; height: 4px; border-radius: 2px; background: var(--line-2); }
 .wl-dots i.on { background: var(--ink); }
-.wl-logo { width: 52px; height: 52px; border-radius: 15px; background: #0B0B0C; display: grid; place-items: center; margin-top: 18px; }
+.wl-logo { width: 56px; height: 56px; border-radius: 16px; background: #0B0B0C; color: #fff; display: grid; place-items: center; margin-top: 18px; }
 :root[data-theme="dark"] .wl-logo { box-shadow: inset 0 0 0 .5px #3A362F; }
-.wl-title { margin: 4px 0 0; font-size: 30px; font-weight: 800; letter-spacing: -.035em; line-height: 1.08; }
+.wl-title { margin: 4px 0 0; font-size: 30px; font-weight: 700; letter-spacing: -.035em; line-height: 1.08; }
 .wl-text { margin: -4px 0 0; font-size: 15px; line-height: 1.5; color: var(--muted); }
 .wl-end { margin-top: auto; padding-top: 12px; display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
 .wl-skip { align-self: center; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 600; color: var(--muted); padding: 10px 16px; cursor: pointer; }

@@ -3,7 +3,7 @@
 
    - The app's own files (pages, scripts, styles, car pictures) and the station list: the network first,
      so you always get the newest version online; the saved copy only when there is no connection.
-   - Map tiles, fonts and the libraries from CDNs: the saved copy first (they don't change), and up to
+   - Map tiles and the libraries from CDNs: the saved copy first (they don't change), and up to
      MAX_TILES map tiles are kept, so the part of the map you have looked at still shows offline.
    Payments, reports and sign-in (anything but GET) always go to the network.
    Nothing personal is stored here: the wallet and settings live in the page's own storage.
@@ -13,7 +13,7 @@
 const APP_CACHE = "volt-app-v1";
 const TILE_CACHE = "volt-tiles-v1";
 const MAX_TILES = 600;
-const SHELL = ["./", "./index.html", "./mobile.css", "./mobile.js", "../js/data.js", "../js/map-style.js", "../js/app.js", "../js/translations.js",
+const SHELL = ["./", "./index.html", "./mobile.css", "./mobile.js", "../js/data.js", "../js/map-style.js", "../js/logo.js", "../css/fonts.css", "../fonts/geist-latin.woff2", "../fonts/geist-cyrillic.woff2", "../js/app.js", "../js/translations.js",
   "../js/i18n.js", "../js/rewards.js", "../js/privacy.js", "../manifest.webmanifest", "../img/icon-192.png", "../js/qr-scan.js", "../js/charge-done.js", "../css/charge-done.css"];
 
 self.addEventListener("install", (event) => {
@@ -28,7 +28,7 @@ self.addEventListener("activate", (event) => {
 });
 
 function isStatic(url) {
-  return /tiles\.openfreemap\.org|fonts\.(googleapis|gstatic)\.com|cdnjs\.cloudflare\.com/.test(url.hostname);
+  return /tiles\.openfreemap\.org|cdnjs\.cloudflare\.com/.test(url.hostname);
 }
 
 async function networkFirst(request) {
